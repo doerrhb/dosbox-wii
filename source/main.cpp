@@ -36,6 +36,7 @@
 #include "input.h"
 #include "memmanager.h"
 #include "osk.h"
+#include "touchdeck/TouchDeckRuntime.h"
 
 #ifdef HW_RVL
 #include "drivers/ogc/wii/WiiPlatform.h"
@@ -92,7 +93,7 @@ static void InitApp()
 
 	FindAppDrive();
 
-	keyboard = OSK_WrapKeyboard(platform->getKeyboard());
+	keyboard = TouchDeck_WrapKeyboard(OSK_WrapKeyboard(platform->getKeyboard()));
 
 	fontSystem = new GuiTextRenderer(font_ttf, font_ttf_size, platform->getVideo()->getGlyphRenderer(), platform->getVideo()->getUIScale());
 

@@ -32,6 +32,7 @@
 #include "drivers/Mutex.h"
 #include "drivers/Time.h"
 #include "osk.h"
+#include "touchdeck/TouchDeckRuntime.h"
 #include "dosboxwii.h"
 #include "dosboxsupport.h"
 #include "inputlogic.h"
@@ -686,6 +687,7 @@ static void PollTouch(void)
 	// Touch belongs to the on-screen keyboard while it is open. Anything held
 	// is let go, and a touch in progress is not a tap when it ends.
 	if (!pad || OSK_IsActive()) {
+		TouchDeck_Stop();
 		// release first: SetMouseButton() only reports a change
 		SetMouseButton(&touchButtons, SDL_BUTTON_LEFT, false);
 		SetMouseButton(&touchButtons, SDL_BUTTON_RIGHT, false);
@@ -698,6 +700,19 @@ static void PollTouch(void)
 	// A tap's click ends after a short hold
 	if (tapActive && SystemTime::diffMillisecs(tapStartTime, now) >= TAP_HOLD_MS)
 		tapActive = false;
+
+	// While a TouchDeck is running it owns the GamePad touch: the trackpad
+	// gets none of it, so a touch never both presses a key and moves the mouse
+	if (TouchDeck_Poll(pad->isTouch && pad->validPointer, pad->cursor_x, pad->cursor_y)) {
+		// release first: SetMouseButton() only reports a change
+		SetMouseButton(&touchButtons, SDL_BUTTON_LEFT, false);
+		SetMouseButton(&touchButtons, SDL_BUTTON_RIGHT, false);
+		ResetTouch();
+		// the triggers are not touch, so they still press the mouse buttons
+		SetMouseButton(&touchButtons, SDL_BUTTON_LEFT, (buttons & INPUT_TRIGGER_ZR) != 0);
+		SetMouseButton(&touchButtons, SDL_BUTTON_RIGHT, (buttons & INPUT_TRIGGER_ZL) != 0);
+		return;
+	}
 
 	float u = 0, v = 0;
 	EmulatorVideoDriver * emu = platform->getVideo()->getEmulatorVideo();

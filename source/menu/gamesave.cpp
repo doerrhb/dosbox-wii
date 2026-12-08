@@ -625,6 +625,8 @@ GameSaveResult Game_Save(GameSaveHost& host, const GameSave& what)
 	if(keep)
 		startup = Conf_SectionLines(existing, "autoexec");
 	text = Conf_ReplaceSectionLines(text, "autoexec", startup);
+	// the TouchDeck layout is the game's own setting, so a save keeps it
+	text = Conf_ReplaceSectionLines(text, "touchdeck", Conf_SectionLines(existing, "touchdeck"));
 
 	// title and program, then the comments that were already there
 	std::string title = what.title.empty() ? commentValue(existing, "title") : what.title;

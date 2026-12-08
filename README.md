@@ -1,3 +1,124 @@
+# DOSBox Wii / Wii U — TouchDeck fork
+
+This fork of [dborth/dosbox-wii](https://github.com/dborth/dosbox-wii) adds **TouchDeck**: a configurable, page-based touch control panel on the Wii U GamePad. Touches on the GamePad send DOS keys (and later joystick buttons) while the TV shows the game, so games that need a lot of keys, such as throttle control in *Star Wars: TIE Fighter*, can be played without a keyboard.
+
+Everything else (DOSBox core, menus, controllers, drives, Wii build) is the upstream project. The upstream README follows this section, unchanged.
+
+## What's different in this fork
+
+- **TouchDeck** (Wii U build): a deck of buttons on the GamePad, grouped into tabs (pages). Tab changes and button presses never pause the emulation.
+- **Per-game decks**: a deck belongs to a game's `.conf`, so each game gets its own layout. Games without a deck behave as before.
+- **Touch and trackpad are exclusive**: a touch goes either to TouchDeck or to the existing GamePad trackpad, never both.
+- **Safe key handling**: every key or button TouchDeck presses is released when the touch ends, when the page changes, and when the game exits. No keys stay stuck.
+- **Example deck**: `source/touchdeck/examples/tie-fighter-propulsion.json`, a PROPULSION page with throttle, ZERO, 1/3, 2/3, FULL and MATCH TARGET.
+
+### Status
+
+| Part | State |
+|---|---|
+| Runtime, tabs, touch routing, key output | Working. Verified in Cemu with the TIE Fighter example. |
+| TIE Fighter throttle (repeat while held) | Working in Cemu. Not yet confirmed on real hardware. |
+| Per-game deck loading | Implemented. Tested on a stand-in game, not yet with a real `TIE.conf`. |
+| Joystick button output (`joy_button`) | Parsed but not yet sent to the game. |
+| Visual deck editor | Not started. Decks are JSON files written by hand. |
+
+## Using TouchDeck
+
+### 1. Put a deck next to the game
+
+Decks are JSON files. For a game `TIE.conf` in `SD:/DOSBox/Games/`, the simplest setup is a sidecar file with the same base name:
+
+```
+SD:/DOSBox/Games/TIE.conf
+SD:/DOSBox/Games/TIE.touchdeck.json
+```
+
+If `TIE.conf` has no `[touchdeck]` section, DOSBox looks for `TIE.touchdeck.json` beside it. Any other `.conf` gets no panel.
+
+To use a different file, or one with another name, add a section to the game's `.conf`:
+
+```ini
+[touchdeck]
+layout = TIE.touchdeck.json
+```
+
+A relative `layout` path is resolved from the folder that holds the `.conf`. An absolute path (starting with `/` or a drive letter) is used as given.
+
+The Games menu's **Save** keeps the `[touchdeck]` section.
+
+### 2. Deck file format
+
+```json
+{
+  "schema_version": 1,
+  "id": "tie-fighter-propulsion",
+  "name": "Star Wars: TIE Fighter (Propulsion)",
+  "enabled": true,
+  "input_mode": "touchdeck",
+  "initial_page": "propulsion",
+  "pages": [
+    {
+      "id": "propulsion",
+      "tab": "PROPULSION",
+      "buttons": [
+        {
+          "id": "throttle-up",
+          "label": "+ THROTTLE",
+          "bounds": { "x": 0.51, "y": 0.16, "w": 0.47, "h": 0.36 },
+          "action": { "type": "key", "key": "+", "activation": "repeat",
+                      "repeat_delay_ms": 400, "repeat_interval_ms": 120 }
+        }
+      ]
+    }
+  ]
+}
+```
+
+- `schema_version` must be `1`. A newer version is rejected rather than guessed at.
+- `pages` (1 to 8) each have a `tab` label, which is the tab strip shown at the top of the GamePad, and up to 64 `buttons` in total.
+- `bounds` are fractions of the GamePad screen: `x`, `y`, `w`, `h` from 0 to 1. The top 12% is the tab strip.
+- `activation`:
+  - `tap`: one complete press and release, about 40 ms. It finishes even if the finger lifts early.
+  - `repeat`: sends a press every `repeat_interval_ms` (20–5000, default 120) after an initial `repeat_delay_ms` (0–5000, default 400) while held.
+  - `hold`: key stays down while the finger is on the button and is released when it lifts or slides off.
+- `action`: `"type": "key"` with a `key` name and optional `modifiers` (`"Shift"`, `"Ctrl"`, `"Alt"`). Key names are the characters `A`–`Z`, `0`–`9`, and `+ - = [ ] \ ; ' , . / \``, plus `Enter`, `Esc`, `Space`, `Tab`, `Backspace`, the arrow keys, `Home`, `End`, `PageUp`, `PageDown`, `Insert`, `Delete` and `F1`–`F12`.
+- Unknown fields are ignored, so a deck can carry notes.
+
+Keep the files in UTF-8 JSON. A deck that fails to load is currently ignored silently, so check the JSON if the panel does not appear.
+
+### 3. Running it
+
+Start the game as usual. The panel appears on the GamePad while the game runs and goes away when the game exits. Tap a tab at the top to switch pages. Tab taps send no keys.
+
+## Building this fork (Wii U)
+
+Follow the upstream build instructions below (libgui's Building guide sets up devkitPro, `wut`, `libsmb2`, `libmocha` and `libdvm`). Then:
+
+```sh
+make -f Makefile.wiiu -j8     # -> executables/dosbox-wiiu.wuhb and .rpx
+```
+
+The TouchDeck sources are in `source/touchdeck/` and are included by `Makefile.wiiu`. The model and input logic have no platform dependencies, and a host test covers them:
+
+```sh
+cd source/touchdeck/test
+c++ -std=c++98 -I.. ../TouchDeckModel.cpp ../TouchDeckInput.cpp touchdeck_test.cpp -o touchdeck_test
+./touchdeck_test
+```
+
+Changes from upstream are in `source/touchdeck/`, `Makefile.wiiu`, `source/main.cpp`, `source/sdlshim/SDL_input.cpp`, `source/drivers/wut/WutInputDriver.cpp`, `source/dosbox/misc/setup.cpp` and `source/menu/gamesave.cpp`. The design is in [`TouchDeck_Design_Spec.md`](TouchDeck_Design_Spec.md).
+
+## Known limitations of this fork
+
+- A touch on the GamePad no longer presses the A button while a TouchDeck game is running. Menus that depend on touch A respond again after leaving the game; use a GamePad button or HOME in the meantime.
+- Joystick button output is not yet sent to the game.
+- No visual editor; decks are hand-written JSON.
+- Input lag has not been measured on real hardware.
+
+The upstream README below covers installation, drives, controllers and the rest of the app.
+
+---
+
 # DOSBox Wii / Wii U
 
 [github.com/dborth/dosbox-wii](https://github.com/dborth/dosbox-wii) — GPL licensed

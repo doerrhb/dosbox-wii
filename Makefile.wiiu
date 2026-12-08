@@ -30,7 +30,7 @@ BUILD		:=	build_wiiu
 META		:=	meta
 SOURCES		:=	source source/menu source/libgui source/widgets source/drivers source/drivers/wut \
 				source/drivers/wut/shaders \
-				source/dosbox source/dosbox/cpu \
+				source/dosbox source/dosbox/cpu source/touchdeck \
 				source/dosbox/dos source/dosbox/fpu source/dosbox/gui \
 				source/dosbox/hardware source/dosbox/hardware/mame \
 				source/dosbox/ints \

@@ -923,7 +923,8 @@ bool Config::ParseConfigFile(char const * const configfilename) {
 			if(loc == string::npos) continue;
 			gegevens.erase(loc);
 			testsec = GetSection(gegevens.substr(1));
-			if(testsec != NULL ) currentsection = testsec;
+			// an unknown section must not hand its lines to the previous section
+			currentsection = testsec;
 			testsec = NULL;
 		}
 			break;

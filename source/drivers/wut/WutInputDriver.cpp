@@ -7,6 +7,7 @@
 #include "../Platform.h"
 #include "../InputController.h"
 #include "../InputData.h"
+#include "../../touchdeck/TouchDeckRuntime.h"
 
 #include <vpad/input.h>
 #include <padscore/kpad.h>
@@ -322,7 +323,11 @@ void WutInputDriver::update() {
 				}
 
 				// Touch lifecycle button synthesis (INPUT_BTN_A)
-				if (drcTouched && !drcTouchedPrev) {
+				// While a TouchDeck runs, its keys answer the touch. Pressing A here as well
+				// would fire on every touch, since A is fire in the default mapping.
+				if (TouchDeck_Active()) {
+					// touch is the deck's; no INPUT_BTN_A
+				} else if (drcTouched && !drcTouchedPrev) {
 					// Touch Down
 					padData.hw_buttons_d[INPUT_HW_DRC] |= INPUT_BTN_A;
 					padData.hw_buttons_h[INPUT_HW_DRC] |= INPUT_BTN_A;
@@ -332,8 +337,10 @@ void WutInputDriver::update() {
 				} else if (!drcTouched && drcTouchedPrev) {
 					// Touch Released
 					padData.hw_buttons_r[INPUT_HW_DRC] |= INPUT_BTN_A;
+				}
 
-					// Preserve pointer position on release frame
+				// Preserve pointer position on release frame
+				if (!drcTouched && drcTouchedPrev) {
 					padData.isTouch = true;
 					padData.validPointer = true;
 					padData.cursor_x = drcLastTouchX;

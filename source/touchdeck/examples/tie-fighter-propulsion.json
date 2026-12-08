@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "id": "tie-fighter-propulsion",
+  "name": "Star Wars: TIE Fighter (Propulsion)",
+  "enabled": true,
+  "input_mode": "touchdeck",
+  "initial_page": "propulsion",
+  "pages": [
+    {
+      "id": "propulsion",
+      "tab": "PROPULSION",
+      "buttons": [
+        {
+          "id": "throttle-down",
+          "label": "- THROTTLE",
+          "bounds": { "x": 0.02, "y": 0.16, "w": 0.47, "h": 0.36 },
+          "action": { "type": "key", "key": "-", "activation": "repeat", "repeat_delay_ms": 400, "repeat_interval_ms": 120 }
+        },
+        {
+          "id": "throttle-up",
+          "label": "+ THROTTLE",
+          "bounds": { "x": 0.51, "y": 0.16, "w": 0.47, "h": 0.36 },
+          "action": { "type": "key", "key": "+", "activation": "repeat", "repeat_delay_ms": 400, "repeat_interval_ms": 120 }
+        },
+        {
+          "id": "zero",
+          "label": "ZERO",
+          "bounds": { "x": 0.02, "y": 0.56, "w": 0.23, "h": 0.20 },
+          "action": { "type": "key", "key": "\\", "activation": "tap" }
+        },
+        {
+          "id": "one-third",
+          "label": "1/3",
+          "bounds": { "x": 0.27, "y": 0.56, "w": 0.23, "h": 0.20 },
+          "action": { "type": "key", "key": "[", "activation": "tap" }
+        },
+        {
+          "id": "two-thirds",
+          "label": "2/3",
+          "bounds": { "x": 0.52, "y": 0.56, "w": 0.23, "h": 0.20 },
+          "action": { "type": "key", "key": "]", "activation": "tap" }
+        },
+        {
+          "id": "full",
+          "label": "FULL",
+          "bounds": { "x": 0.75, "y": 0.56, "w": 0.23, "h": 0.20 },
+          "action": { "type": "key", "key": "Backspace", "activation": "tap" }
+        },
+        {
+          "id": "match-target",
+          "label": "MATCH TARGET",
+          "bounds": { "x": 0.02, "y": 0.80, "w": 0.96, "h": 0.16 },
+          "action": { "type": "key", "key": "Enter", "activation": "tap" }
+        }
+      ]
+    }
+  ]
+}

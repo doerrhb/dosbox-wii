@@ -1,0 +1,475 @@
+/*
+ * TouchDeck runtime. See TouchDeckRuntime.h.
+ *
+ * The deck lives at SD:/DOSBox/touchdeck.json for now. It is loaded once,
+ * on the first touch the runtime sees while the game is running.
+ */
+#include <ctype.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string>
+#include <vector>
+
+#include "drivers/Platform.h"
+#include "drivers/VideoDriver.h"
+#include "drivers/EmulatorVideoDriver.h"
+#include "drivers/KeyboardDriver.h"
+#include "drivers/Time.h"
+#include "libgui/GuiTextRenderer.h"
+#include "dosboxsupport.h"
+#include "menu/gamesave.h"
+#include "osk.h"
+#include "TouchDeckInput.h"
+#include "TouchDeckRuntime.h"
+
+namespace {
+
+// Button text size as a fraction of the GamePad height
+const float kFontFraction = 0.065f;
+
+// Colours (RGBA)
+const PixelColor kBackground = { 16, 16, 16, 255 };
+const PixelColor kTabIdle = { 48, 48, 48, 255 };
+const PixelColor kTabActive = { 90, 90, 110, 255 };
+const PixelColor kButton = { 60, 64, 72, 255 };
+const PixelColor kButtonDown = { 200, 150, 40, 255 };
+const PixelColor kText = { 240, 240, 240, 255 };
+
+bool loadTried = false;
+std::string loadedConf;     // the game conf the loaded deck came from
+int loadedRun = -1;         // the DOSBox run it was loaded in
+bool deckReady = false;     // a deck is loaded, enabled and in touchdeck mode
+bool overlayOn = false;
+int touchedButton = -1;     // button under the touch, for the pressed highlight
+
+touchdeck::Deck deck;
+touchdeck::Session session;
+std::vector<touchdeck::OutputEvent> outputs;
+
+// Key events waiting for the keyboard poll
+std::vector<KeyEvent> pendingKeys;
+uint16_t modBits = KEYMOD_NONE;
+
+Ticks startTicks;
+bool started = false;
+
+unsigned NowMs()
+{
+	Ticks t = SystemTime::now();
+	if (!started)
+	{
+		startTicks = t;
+		started = true;
+	}
+	return SystemTime::diffMillisecs(startTicks, t);
+}
+
+// HID usage and implicit modifier for a key name from the deck
+bool KeyUsage(const std::string & name, uint16_t & usage, uint16_t & implicitMod)
+{
+	implicitMod = KEYMOD_NONE;
+	usage = 0;
+
+	if (name.size() == 1)
+	{
+		char c = name[0];
+		if (c >= 'A' && c <= 'Z') { usage = 0x04 + (c - 'A'); return true; }
+		if (c >= 'a' && c <= 'z') { usage = 0x04 + (c - 'a'); return true; }
+		if (c >= '1' && c <= '9') { usage = 0x1E + (c - '1'); return true; }
+		if (c == '0') { usage = 0x27; return true; }
+		switch (c)
+		{
+			case '-': usage = 0x2D; return true;
+			case '=': usage = 0x2E; return true;
+			case '+': usage = 0x2E; implicitMod = KEYMOD_LSHIFT; return true;
+			case '[': usage = 0x2F; return true;
+			case ']': usage = 0x30; return true;
+			case '\\': usage = 0x31; return true;
+			case ';': usage = 0x33; return true;
+			case '\'': usage = 0x34; return true;
+			case '`': usage = 0x35; return true;
+			case ',': usage = 0x36; return true;
+			case '.': usage = 0x37; return true;
+			case '/': usage = 0x38; return true;
+		}
+		return false;
+	}
+
+	struct Named { const char * name; uint16_t usage; };
+	static const Named named[] = {
+		{ "Enter", 0x28 }, { "Esc", 0x29 }, { "Backspace", 0x2A }, { "Tab", 0x2B },
+		{ "Space", 0x2C }, { "Insert", 0x49 }, { "Home", 0x4A }, { "PageUp", 0x4B },
+		{ "Delete", 0x4C }, { "End", 0x4D }, { "PageDown", 0x4E }, { "Right", 0x4F },
+		{ "Left", 0x50 }, { "Down", 0x51 }, { "Up", 0x52 },
+		{ "Ctrl", 0xE0 }, { "Shift", 0xE1 }, { "Alt", 0xE2 },
+	};
+	for (size_t i = 0; i < sizeof(named) / sizeof(named[0]); i++)
+	{
+		if (name == named[i].name)
+		{
+			usage = named[i].usage;
+			return true;
+		}
+	}
+	if (name.size() >= 2 && name[0] == 'F')
+	{
+		int n = atoi(name.c_str() + 1);
+		if (n >= 1 && n <= 12)
+		{
+			usage = (uint16_t)(0x3A + (n - 1));
+			return true;
+		}
+	}
+	return false;
+}
+
+// Modifier bit for a modifier usage (Ctrl, Shift, Alt)
+uint16_t ModifierBit(uint16_t usage)
+{
+	switch (usage)
+	{
+		case 0xE0: return KEYMOD_LCTRL;
+		case 0xE1: return KEYMOD_LSHIFT;
+		case 0xE2: return KEYMOD_LALT;
+	}
+	return KEYMOD_NONE;
+}
+
+void Emit(std::vector<touchdeck::OutputEvent> & events)
+{
+	for (size_t i = 0; i < events.size(); i++)
+	{
+		const touchdeck::OutputEvent & e = events[i];
+		if (e.kind != touchdeck::OutputEvent::KEY_DOWN && e.kind != touchdeck::OutputEvent::KEY_UP)
+			continue;	// joystick output is not wired yet
+
+		uint16_t usage, implicitMod;
+		if (!KeyUsage(e.key, usage, implicitMod))
+			continue;
+
+		bool down = (e.kind == touchdeck::OutputEvent::KEY_DOWN);
+uint16_t mod = ModifierBit(usage);
+		if (mod != KEYMOD_NONE)
+		{
+			if (down) modBits |= mod;
+			else modBits &= (uint16_t)~mod;
+		}
+
+		KeyEvent ev;
+		ev.hidUsage = usage;
+		ev.modifiers = (uint16_t)(modBits | (down ? implicitMod : 0));
+		ev.pressed = down;
+		pendingKeys.push_back(ev);
+	}
+	events.clear();
+}
+
+std::string TrimText(const std::string & s)
+{
+	const char * ws = " \t\r\n";
+	size_t a = s.find_first_not_of(ws);
+	if (a == std::string::npos)
+		return std::string();
+	size_t b = s.find_last_not_of(ws);
+	return s.substr(a, b - a + 1);
+}
+
+std::string LowerText(const std::string & s)
+{
+	std::string out = s;
+	for (size_t i = 0; i < out.size(); i++)
+		out[i] = (char)tolower((unsigned char)out[i]);
+	return out;
+}
+
+bool ReadText(const std::string & path, std::string & out)
+{
+	FILE * f = fopen(path.c_str(), "rb");
+	if (!f)
+		return false;
+
+	char buf[1024];
+	size_t n;
+	out.clear();
+	while ((n = fread(buf, 1, sizeof(buf), f)) > 0)
+		out.append(buf, n);
+	fclose(f);
+	return true;
+}
+
+// Absolute on the Wii ("sd:/...") and the Wii U ("/vol/..."), not relative to the DOSBox folder
+bool IsRootedPath(const std::string & p)
+{
+	if (!p.empty() && (p[0] == '/' || p[0] == '\\'))
+		return true;
+	size_t n = 0;
+	while (n < p.size() && isalnum((unsigned char)p[n]))
+		n++;
+	return n > 1 && n < p.size() && p[n] == ':';
+}
+
+std::string DirOf(const std::string & path)
+{
+	size_t s = path.find_last_of("/\\");
+	return s == std::string::npos ? std::string() : path.substr(0, s);
+}
+
+// The conf's [touchdeck] layout value, or empty when it has none
+std::string ConfLayout(const std::string & text)
+{
+	std::string section;
+	size_t pos = 0;
+	while (pos < text.size())
+	{
+		size_t end = text.find('\n', pos);
+		if (end == std::string::npos)
+			end = text.size();
+		std::string line = TrimText(text.substr(pos, end - pos));
+		pos = end + 1;
+
+		if (line.empty() || line[0] == '#' || line[0] == ';')
+			continue;
+		if (line[0] == '[')
+		{
+			size_t close = line.find(']');
+			section = LowerText(TrimText(line.substr(1, close == std::string::npos ? std::string::npos : close - 1)));
+			continue;
+		}
+		size_t eq = line.find('=');
+		if (section == "touchdeck" && eq != std::string::npos && LowerText(TrimText(line.substr(0, eq))) == "layout")
+			return TrimText(line.substr(eq + 1));
+	}
+	return std::string();
+}
+
+// The deck for the game DOSBox is running: the [touchdeck] layout of its conf, else the
+// sidecar name.touchdeck.json next to name.conf. Nothing else is read.
+void Load()
+{
+	loadTried = true;
+	loadedRun = RunNumber();
+	loadedConf = GetGameConf();
+
+	if (deckReady)
+	{
+		session.Reset(outputs);
+		Emit(outputs);
+		deckReady = false;
+	}
+	touchedButton = -1;
+	if (loadedConf.empty())
+		return;
+
+	std::string confPath = loadedConf;
+	if (!IsRootedPath(confPath))
+	{
+		const std::string base = GameSave_Live().dosboxDirectory();
+		if (!base.empty())
+			confPath = base + "/" + confPath;
+	}
+
+	std::string confText;
+	if (!ReadText(confPath, confText))
+		return;
+
+	std::string layout = ConfLayout(confText);
+	std::string path;
+	if (!layout.empty())
+		path = IsRootedPath(layout) ? layout : DirOf(confPath) + "/" + layout;
+	else
+	{
+		path = confPath;
+		if (path.size() > 5 && path.compare(path.size() - 5, 5, ".conf") == 0)
+			path.erase(path.size() - 5);
+		path += ".touchdeck.json";
+	}
+
+	std::string text, error;
+	if (!ReadText(path, text))
+		return;
+	touchdeck::Deck candidate;
+	if (!touchdeck::ParseDeck(text, candidate, error))
+		return;
+	if (!candidate.enabled || candidate.inputMode != "touchdeck")
+		return;
+
+	deck = candidate;
+	deckReady = true;
+	session.SetDeck(&deck, outputs);
+	Emit(outputs);
+}
+
+// Draws text centred in the box. Shrinks the font until the text fits the box
+// width and height, so long labels such as "MATCH TARGET" stay inside their button.
+void DrawLabel(const std::string & text, float x, float y, float w, float h, float basePixels, PixelColor color)
+{
+	if (text.empty())
+		return;
+
+	std::vector<wchar_t> wide(text.size() + 1);
+	size_t len = GuiTextRenderer::utf8ToWide(text.c_str(), &wide[0], wide.size());
+	GuiTextRun run = { &wide[0], len };
+
+	const int maxW = (int)w - 8;
+	const int maxH = (int)h - 6;
+	int px = (int)basePixels;
+	if (px > (int)(h * 0.7f))
+		px = (int)(h * 0.7f);
+	for (;;)
+	{
+		fontSystem->setPixelSize((int16_t)px);
+		if (px <= 6 || (fontSystem->getWidth(&run, 1) <= maxW && (int)fontSystem->getLineHeight() <= maxH))
+			break;
+		px--;
+	}
+
+	// Justify and align on the glyph box so the text is centred on both axes.
+	fontSystem->drawText((int16_t)(x + w / 2), (int16_t)(y + h / 2), &run, 1, color,
+		GUI_TEXT_JUSTIFY_CENTER | GUI_TEXT_ALIGN_GLYPH_MIDDLE);
+}
+
+void DrawOverlay(void *)
+{
+	VideoDriver * video = platform->getVideo();
+	ImageRenderer * ir = video->getImageRenderer();
+	const float W = (float)video->getScreenWidth();
+	const float H = (float)video->getScreenHeight();
+
+	ir->drawRectangle(0, 0, W, H, kBackground);
+	if (!deckReady)
+		return;
+
+	const float basePixels = H * kFontFraction;
+
+	const int page = session.page();
+	const size_t pageCount = deck.pages.size();
+	if (page < 0 || (size_t)page >= pageCount)
+		return;
+
+	// Tab strip: equal slots, the current page highlighted
+	const float tabH = H * touchdeck::kTabStripHeight;
+	for (size_t i = 0; i < pageCount; i++)
+	{
+		float x = W * i / pageCount;
+		float w = W / pageCount;
+		ir->drawRectangle(x + 2, 2, w - 4, tabH - 4, (int)i == page ? kTabActive : kTabIdle);
+		DrawLabel(deck.pages[i].tab, x, 0, w, tabH, basePixels, kText);
+	}
+
+	// Buttons on the current page
+	const touchdeck::Page & current = deck.pages[page];
+	for (size_t i = 0; i < current.buttons.size(); i++)
+	{
+		const touchdeck::Button & b = current.buttons[i];
+		float x = b.bounds.x * W;
+		float y = b.bounds.y * H;
+		float w = b.bounds.w * W;
+		float h = b.bounds.h * H;
+		PixelColor color = ((int)i == touchedButton) ? kButtonDown : kButton;
+		ir->drawRectangle(x + 3, y + 3, w - 6, h - 6, color);
+		DrawLabel(b.label.empty() ? b.id : b.label, x, y, w, h, basePixels, kText);
+	}
+}
+
+}  // namespace
+
+// ---------------------------------------------------------------------------
+// Keyboard: physical keys first, then TouchDeck key events
+
+class TouchDeckKeyboardMux : public KeyboardDriver
+{
+	public:
+		TouchDeckKeyboardMux(KeyboardDriver * p) : physical(p) {}
+
+		void init() override { physical->init(); }
+		void shutdown() override { physical->shutdown(); }
+		bool isConnected() const override { return physical->isConnected(); }
+		void refresh() override { physical->refresh(); }
+
+		bool poll(KeyEvent & out) override
+		{
+			if (physical->poll(out))
+				return true;
+			if (pendingKeys.empty())
+				return false;
+			out = pendingKeys.front();
+			pendingKeys.erase(pendingKeys.begin());
+			return true;
+		}
+
+	private:
+		KeyboardDriver * physical;
+};
+
+KeyboardDriver * TouchDeck_WrapKeyboard(KeyboardDriver * physical)
+{
+	static TouchDeckKeyboardMux mux(physical);
+	return &mux;
+}
+
+// ---------------------------------------------------------------------------
+
+// Whether the deck runs this frame: a deck is loaded, the OSK is closed and the game is running.
+// Menus and paused states keep the GamePad, so TouchDeck steps aside there.
+static bool DeckRunning()
+{
+	// a new game or a new DOSBox run gets its own deck
+	if (!loadTried || loadedRun != RunNumber() || loadedConf != GetGameConf())
+		Load();
+
+	return deckReady && !OSK_IsActive() && platform->getStatus() == Status::Running;
+}
+
+bool TouchDeck_Active()
+{
+	return DeckRunning();
+}
+
+bool TouchDeck_Poll(bool touching, float canvasX, float canvasY)
+{
+	if (!DeckRunning())
+	{
+		TouchDeck_Stop();
+		return false;
+	}
+
+	// touch arrives in screen pixels, the same space the overlay is drawn in
+	VideoDriver * video = platform->getVideo();
+	const float W = (float)video->getScreenWidth();
+	const float H = (float)video->getScreenHeight();
+	float u = W > 0 ? canvasX / W : 0;
+	float v = H > 0 ? canvasY / H : 0;
+	session.Update(touching, u, v, NowMs(), outputs);
+	Emit(outputs);
+
+	int hit = -1;
+	if (touching && v >= touchdeck::kTabStripHeight && session.page() >= 0 && (size_t)session.page() < deck.pages.size())
+		hit = touchdeck::HitButton(deck.pages[session.page()], u, v);
+	touchedButton = hit;
+
+	EmulatorVideoDriver * emu = platform->getVideo()->getEmulatorVideo();
+	if (emu && !overlayOn)
+		overlayOn = emu->setGamePadOverlay(DrawOverlay, NULL);
+	if (emu && overlayOn)
+		emu->refreshGamePadOverlay();
+
+	return true;
+}
+
+void TouchDeck_Stop()
+{
+	if (!deckReady)
+		return;
+
+	session.Reset(outputs);
+	Emit(outputs);
+	touchedButton = -1;
+
+	// Leave the overlay alone while the OSK owns the GamePad
+	EmulatorVideoDriver * emu = platform->getVideo()->getEmulatorVideo();
+	if (overlayOn && emu && !OSK_IsActive())
+	{
+		emu->setGamePadOverlay(NULL, NULL);
+		overlayOn = false;
+	}
+}
