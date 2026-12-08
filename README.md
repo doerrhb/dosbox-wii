@@ -109,7 +109,7 @@ c++ -std=c++98 -I.. ../TouchDeckModel.cpp ../TouchDeckInput.cpp touchdeck_test.c
 ./touchdeck_test
 ```
 
-Changes from upstream are in `source/touchdeck/`, `Makefile.wiiu`, `source/main.cpp`, `source/sdlshim/SDL_input.cpp`, `source/drivers/wut/WutInputDriver.cpp`, `source/dosbox/misc/setup.cpp` and `source/menu/gamesave.cpp`. The design is in [`TouchDeck_Design_Spec.md`](TouchDeck_Design_Spec.md).
+Changes from upstream are in `source/touchdeck/`, `Makefile.wiiu`, `source/main.cpp`, `source/sdlshim/SDL_input.cpp`, `source/drivers/wut/WutInputDriver.cpp`, `source/dosbox/misc/setup.cpp` and `source/menu/gamesave.cpp`.
 
 ## Known limitations of this fork
 
