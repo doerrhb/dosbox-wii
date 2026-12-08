@@ -2,6 +2,9 @@
 
 This fork of [dborth/dosbox-wii](https://github.com/dborth/dosbox-wii) adds **TouchDeck**: a configurable, page-based touch control panel on the Wii U GamePad. Touches on the GamePad send DOS keys (and later joystick buttons) while the TV shows the game, so games that need a lot of keys, such as throttle control in *Star Wars: TIE Fighter*, can be played without a keyboard.
 
+<img width="992" height="1011" alt="tiefighter" src="https://github.com/user-attachments/assets/d4877e6d-5e00-4e94-82a0-244b035933fc" />
+
+
 Everything else (DOSBox core, menus, controllers, drives, Wii build) is the upstream project. The upstream README follows this section, unchanged.
 
 ## What's different in this fork
