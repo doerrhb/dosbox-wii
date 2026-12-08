@@ -13,9 +13,9 @@ Everything else (DOSBox core, menus, controllers, drives, Wii build) is the upst
 - **Per-game decks**: a deck belongs to a game's `.conf`, so each game gets its own layout. Games without a deck behave as before.
 - **Touch and trackpad are exclusive**: a touch goes either to TouchDeck or to the existing GamePad trackpad, never both.
 - **Safe key handling**: every key or button TouchDeck presses is released when the touch ends, when the page changes, and when the game exits. No keys stay stuck.
-- **Example decks**: `source/touchdeck/examples/tie-fighter-propulsion.json`, a PROPULSION page with throttle, ZERO, 1/3, 2/3, FULL and MATCH TARGET. `source/touchdeck/examples/tie-fighter-full.json` covers the whole TIE Fighter manual in six pages: VIEW, PROPULSION, SHIELDS / WEAPONS, TARGETING, WINGMEN and GAME.
+- **Example decks**: `tools/TouchDeckDesigner/examples/tie-fighter-propulsion.json`, a PROPULSION page with throttle, ZERO, 1/3, 2/3, FULL and MATCH TARGET. `tools/TouchDeckDesigner/examples/tie-fighter-full.json` covers the whole TIE Fighter manual in six pages: VIEW, PROPULSION, SHIELDS / WEAPONS, TARGETING, WINGMEN and GAME.
 - **GamePad remapping per deck**: a deck's `gamepad` section can change physical GamePad controls for one game, for example the D-pad switching the TIE Fighter view instead of steering.
-- **TouchDeck Designer** (Windows, `tools/TouchDeckDesigner/`): a WinForms editor for decks. Click a GamePad control to set its function, and click the screen to edit pages and buttons. It reads and writes the same JSON the runtime uses. Open `tie-fighter-full.json` in it to see a full deck.
+- **TouchDeck Designer** (Windows, `tools/TouchDeckDesigner/`): a WinForms editor for decks. Click a GamePad control to set its function, and click the screen to edit pages and buttons. It reads and writes the same JSON the runtime uses. Open `tools/TouchDeckDesigner/examples/tie-fighter-full.json` in it to see a full deck.
 
 ### Status
 
@@ -103,7 +103,7 @@ Start the game as usual. The panel appears on the GamePad while the game runs an
 <img width="800" height="500" alt="1" src="https://github.com/user-attachments/assets/cf960319-922a-43f6-a5d0-6c994566cd5e" />
 
 
-`tools/TouchDeckDesigner/` is a Windows app (.NET 8 SDK) for writing decks without editing JSON by hand.
+`tools/TouchDeckDesigner/` is a Windows app (.NET 8 SDK) for writing decks without editing JSON by hand. Its example decks are in `tools/TouchDeckDesigner/examples/`.
 
 ```bat
 cd tools\TouchDeckDesigner
