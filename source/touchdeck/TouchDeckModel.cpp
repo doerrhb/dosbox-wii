@@ -623,6 +623,8 @@ bool IsKnownKey(const std::string & name)
 		"Home", "End", "PageUp", "PageDown", "Insert", "Delete",
 		"Shift", "Ctrl", "Alt",
 		"F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12",
+		"KP /", "KP *", "KP -", "KP +", "KP Enter", "KP .", "KP 0", "KP 1", "KP 2", "KP 3", "KP 4",
+		"KP 5", "KP 6", "KP 7", "KP 8", "KP 9",
 	};
 	for (size_t i = 0; i < sizeof(named) / sizeof(named[0]); i++)
 		if (name == named[i])

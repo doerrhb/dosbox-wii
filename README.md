@@ -14,16 +14,19 @@ Everything else (DOSBox core, menus, controllers, drives, Wii build) is the upst
 - **Touch and trackpad are exclusive**: a touch goes either to TouchDeck or to the existing GamePad trackpad, never both.
 - **Safe key handling**: every key or button TouchDeck presses is released when the touch ends, when the page changes, and when the game exits. No keys stay stuck.
 - **Example deck**: `source/touchdeck/examples/tie-fighter-propulsion.json`, a PROPULSION page with throttle, ZERO, 1/3, 2/3, FULL and MATCH TARGET.
+- **GamePad remapping per deck**: a deck's `gamepad` section can change physical GamePad controls for one game, for example the D-pad switching the TIE Fighter view instead of steering.
+- **TouchDeck Designer** (Windows, `tools/TouchDeckDesigner/`): a WinForms editor for decks. Click a GamePad control to set its function, and click the screen to edit pages and buttons. It reads and writes the same JSON the runtime uses.
 
 ### Status
 
 | Part | State |
 |---|---|
-| Runtime, tabs, touch routing, key output | Working. Verified in Cemu with the TIE Fighter example. |
-| TIE Fighter throttle (repeat while held) | Working in Cemu. Not yet confirmed on real hardware. |
-| Per-game deck loading | Implemented. Tested on a stand-in game, not yet with a real `TIE.conf`. |
+| Runtime, tabs, touch routing, key output | Working on real hardware with the TIE Fighter example. |
+| TIE Fighter throttle (repeat while held) | Working in Cemu. Not yet fully confirmed on real hardware. |
+| GamePad D-pad remap (TIE view change) | Working on real hardware. Other remapped controls (far-right buttons, ZR, lag) still being checked. |
+| Per-game deck loading | Working with a real `TIE.conf` and sidecar deck. |
 | Joystick button output (`joy_button`) | Parsed but not yet sent to the game. |
-| Visual deck editor | Not started. Decks are JSON files written by hand. |
+| TouchDeck Designer | Working on Windows. Edits pages, buttons and GamePad controls. Still being tested. |
 
 ## Using TouchDeck
 
@@ -84,7 +87,7 @@ The Games menu's **Save** keeps the `[touchdeck]` section.
   - `tap`: one complete press and release, about 40 ms. It finishes even if the finger lifts early.
   - `repeat`: sends a press every `repeat_interval_ms` (20–5000, default 120) after an initial `repeat_delay_ms` (0–5000, default 400) while held.
   - `hold`: key stays down while the finger is on the button and is released when it lifts or slides off.
-- `action`: `"type": "key"` with a `key` name and optional `modifiers` (`"Shift"`, `"Ctrl"`, `"Alt"`). Key names are the characters `A`–`Z`, `0`–`9`, and `+ - = [ ] \ ; ' , . / \``, plus `Enter`, `Esc`, `Space`, `Tab`, `Backspace`, the arrow keys, `Home`, `End`, `PageUp`, `PageDown`, `Insert`, `Delete` and `F1`–`F12`.
+- `action`: `"type": "key"` with a `key` name and optional `modifiers` (`"Shift"`, `"Ctrl"`, `"Alt"`). Key names are the characters `A`–`Z`, `0`–`9`, and `+ - = [ ] \ ; ' , . / \``, plus `Enter`, `Esc`, `Space`, `Tab`, `Backspace`, the arrow keys, `Home`, `End`, `PageUp`, `PageDown`, `Insert`, `Delete`, `F1`–`F12`, and the numeric keypad as `KP 0`–`KP 9`, `KP Enter`, `KP +`, `KP -`, `KP *`, `KP /` and `KP .`.
 - `gamepad` (optional) changes physical GamePad controls for this game only. List just the controls to change: `a`, `b`, `x`, `y`, `zl`, `zr`, `plus`, `minus`, `thumb_l`, `thumb_r`, `up`, `down`, `left`, `right`. Each takes a `type` of `key` (with `key`), `joy_button` (with `button` 1–4), `mouse` (with `button` `left`, `right` or `middle`), or `none`. Unlisted controls keep their normal behaviour. L, R, Home and TV cannot be changed. Changes live only in memory and are put back when the game ends. A control whose source already has more than one bind is left alone.
 - Unknown fields are ignored, so a deck can carry notes.
 
@@ -93,6 +96,22 @@ Keep the files in UTF-8 JSON. A deck that fails to load is currently ignored sil
 ### 3. Running it
 
 Start the game as usual. The panel appears on the GamePad while the game runs and goes away when the game exits. Tap a tab at the top to switch pages. Tab taps send no keys.
+
+### 4. TouchDeck Designer
+
+`tools/TouchDeckDesigner/` is a Windows app (.NET 8 SDK) for writing decks without editing JSON by hand.
+
+```bat
+cd tools\TouchDeckDesigner
+dotnet run -- "C:\path\to\TIE.touchdeck.json"
+```
+
+- The **GamePad** on the left shows each controllable control. Click one to choose its output: a key, joystick button, mouse button, nothing, or the original behaviour. HOME, TV, L and R are shown but locked, because the Wii U and the page tabs use them. L and R switch pages in the designer.
+- The **screen** on the right is a preview of the touch panel. Click a tab to switch pages. Click the screen to edit the current page.
+- The page editor sets the tab name, whether the page opens first, and its rows. **Add row** places a row of buttons with an equal width split. Each button has a label, a DOS key or joystick button, and an activation (`tap`, `hold` or `repeat`).
+- **File** has New, Open, Save, Save As and Exit. Saving checks the deck the same way the runtime does, writes a temporary file, reads it back, and keeps the previous file as `.bak`.
+
+The designer's starting point for a new deck is the DOSBox "Compatible" preset, so untouched controls behave as they do in DOSBox.
 
 ## Building this fork (Wii U)
 
@@ -116,8 +135,9 @@ Changes from upstream are in `source/touchdeck/`, `Makefile.wiiu`, `source/main.
 
 - A touch on the GamePad no longer presses the A button while a TouchDeck game is running. Menus that depend on touch A respond again after leaving the game; use a GamePad button or HOME in the meantime.
 - Joystick button output is not yet sent to the game.
-- No visual editor; decks are hand-written JSON.
+- A deck that fails to load is ignored silently.
 - Input lag has not been measured on real hardware.
+- The designer is Windows-only and is not part of the Wii U build.
 
 The upstream README below covers installation, drives, controllers and the rest of the app.
 

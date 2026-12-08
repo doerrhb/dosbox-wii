@@ -105,6 +105,10 @@ bool KeyUsage(const std::string & name, uint16_t & usage, uint16_t & implicitMod
 		{ "Space", 0x2C }, { "Insert", 0x49 }, { "Home", 0x4A }, { "PageUp", 0x4B },
 		{ "Delete", 0x4C }, { "End", 0x4D }, { "PageDown", 0x4E }, { "Right", 0x4F },
 		{ "Left", 0x50 }, { "Down", 0x51 }, { "Up", 0x52 },
+		{ "KP /", 0x54 }, { "KP *", 0x55 }, { "KP -", 0x56 }, { "KP +", 0x57 },
+		{ "KP Enter", 0x58 }, { "KP 1", 0x59 }, { "KP 2", 0x5A }, { "KP 3", 0x5B },
+		{ "KP 4", 0x5C }, { "KP 5", 0x5D }, { "KP 6", 0x5E }, { "KP 7", 0x5F },
+		{ "KP 8", 0x60 }, { "KP 9", 0x61 }, { "KP 0", 0x62 }, { "KP .", 0x63 },
 		{ "Ctrl", 0xE0 }, { "Shift", 0xE1 }, { "Alt", 0xE2 },
 	};
 	for (size_t i = 0; i < sizeof(named) / sizeof(named[0]); i++)

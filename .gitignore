@@ -10,3 +10,5 @@ build_wiiu
 wiiu-autoboot/dosbox-wiiu.rpx
 wiiu-autoboot/tools/wuhbtool
 wiiu-autoboot/*.wuhb
+tools/TouchDeckDesigner/bin/
+tools/TouchDeckDesigner/obj/
