@@ -99,6 +99,9 @@ Start the game as usual. The panel appears on the GamePad while the game runs an
 
 ### 4. TouchDeck Designer
 
+<img width="800" height="500" alt="1" src="https://github.com/user-attachments/assets/cf960319-922a-43f6-a5d0-6c994566cd5e" />
+
+
 `tools/TouchDeckDesigner/` is a Windows app (.NET 8 SDK) for writing decks without editing JSON by hand.
 
 ```bat
