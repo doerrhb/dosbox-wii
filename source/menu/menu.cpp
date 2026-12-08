@@ -657,8 +657,17 @@ class LiveHomeSettings : public HomeSettings
 /****************************************************************************
  * HomeMenu
  ***************************************************************************/
+static bool homeMenuOpen = false;
+
+bool HomeMenu_IsOpen()
+{
+	return homeMenuOpen;
+}
+
 void HomeMenu ()
 {
+	struct OpenFlag { OpenFlag() { homeMenuOpen = true; } ~OpenFlag() { homeMenuOpen = false; } } openFlag;
+
 	// Declared first so it runs last, after every menu element below has let go of its mesh:
 	// gives the cached shape meshes (and the video backend's copies) back before the game runs
 	struct MeshCacheFlush { ~MeshCacheFlush() { GuiMeshCache::flush(); } } meshCacheFlush;

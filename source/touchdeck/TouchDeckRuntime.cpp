@@ -21,6 +21,7 @@
 #include "menu/controlslive.h"
 #include "menu/controlsmapper.h"
 #include "menu/controlsmodel.h"
+#include "menu/menu.h"
 #include "sdlshim/SDL_input.h"
 #include "osk.h"
 #include "TouchDeckInput.h"
@@ -635,7 +636,7 @@ static bool DeckRunning()
 	if (!loadTried || loadedRun != RunNumber() || loadedConf != GetGameConf())
 		Load();
 
-	return deckReady && !OSK_IsActive() && platform->getStatus() == Status::Running;
+	return deckReady && !OSK_IsActive() && !HomeMenu_IsOpen() && platform->getStatus() == Status::Running;
 }
 
 bool TouchDeck_Active()
@@ -683,9 +684,15 @@ void TouchDeck_Stop()
 	Emit(outputs);
 	touchedButton = -1;
 
-	// Leave the overlay alone while the OSK owns the GamePad
+	// The OSK owns the single GamePad overlay slot while open: give it up here, so the
+	// next poll after the OSK closes registers TouchDeck's overlay again
 	EmulatorVideoDriver * emu = platform->getVideo()->getEmulatorVideo();
-	if (overlayOn && emu && !OSK_IsActive())
+	if (OSK_IsActive())
+	{
+		overlayOn = false;
+		return;
+	}
+	if (overlayOn && emu)
 	{
 		emu->setGamePadOverlay(NULL, NULL);
 		overlayOn = false;

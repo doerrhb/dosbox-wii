@@ -13,6 +13,9 @@
 /** The home menu. Blocks, stepping the GUI itself, until it is closed. */
 void HomeMenu();
 
+/** True while HomeMenu() is up (TouchDeck steps aside then). */
+bool HomeMenu_IsOpen();
+
 
 /* ---- Shared by menu.cpp and screens.cpp ---- */
 
