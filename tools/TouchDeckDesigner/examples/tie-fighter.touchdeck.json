@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "id": "tie-fighter-full",
-  "name": "Star Wars: TIE Fighter (Full Controls)",
+  "id": "tie-fighter",
+  "name": "Star Wars: TIE Fighter",
   "enabled": true,
   "input_mode": "touchdeck",
   "initial_page": "propulsion",
