@@ -18,6 +18,11 @@ Deck::Deck()
 {
 }
 
+PadOverride::PadOverride()
+	: type(PAD_TARGET_NONE), joyButton(0)
+{
+}
+
 /****************************************************************************
  * A small JSON reader. Enough for the profile format: objects, arrays,
  * strings (with escapes), numbers, true/false/null. Depth-limited.
@@ -532,6 +537,77 @@ static bool ParsePage(const JValue & obj, size_t index, Page & page, Err & error
 	return true;
 }
 
+// The GamePad controls a deck may change. L and R always switch pages, and Home and TV belong to the console.
+static bool IsPadControl(const std::string & name)
+{
+	static const char * const names[] = { "a", "b", "x", "y", "zl", "zr", "plus", "minus",
+		"thumb_l", "thumb_r", "up", "down", "left", "right" };
+	for (size_t i = 0; i < sizeof(names) / sizeof(names[0]); i++)
+		if (name == names[i])
+			return true;
+	return false;
+}
+
+static bool ParsePadTarget(const JValue & obj, const std::string & where, PadOverride & o, Err & error)
+{
+	if (obj.type != JValue::OBJECT)
+		return Fail(error, where, "target must be an object");
+	std::string type;
+	if (!StringField(obj, "type", where, true, type, error))
+		return false;
+	if (type == "key") {
+		o.type = PAD_TARGET_KEY;
+		if (!StringField(obj, "key", where, true, o.key, error))
+			return false;
+		if (o.key.size() == 1 && o.key[0] >= 'a' && o.key[0] <= 'z')
+			o.key[0] = (char)(o.key[0] - 'a' + 'A');
+		if (!IsKnownKey(o.key))
+			return Fail(error, where, "unknown key \"" + o.key + "\"");
+	}
+	else if (type == "joy_button") {
+		o.type = PAD_TARGET_JOY_BUTTON;
+		if (!IntField(obj, "button", where, 1, 4, 0, o.joyButton, error))
+			return false;
+		if (o.joyButton == 0)
+			return Fail(error, where, "joy_button needs \"button\" from 1 to 4");
+	}
+	else if (type == "mouse") {
+		o.type = PAD_TARGET_MOUSE;
+		if (!StringField(obj, "button", where, true, o.mouse, error))
+			return false;
+		if (o.mouse != "left" && o.mouse != "right" && o.mouse != "middle")
+			return Fail(error, where, "mouse button must be \"left\", \"right\" or \"middle\"");
+	}
+	else if (type == "none") {
+		o.type = PAD_TARGET_NONE;
+	}
+	else {
+		return Fail(error, where, "target type must be \"key\", \"joy_button\", \"mouse\" or \"none\"");
+	}
+	return true;
+}
+
+// "gamepad": { "a": { "type": "key", "key": "Enter" }, ... }
+static bool ParseGamepad(const JValue & obj, std::vector<PadOverride> & out, Err & error)
+{
+	if (obj.type != JValue::OBJECT)
+		return Fail(error, "", "\"gamepad\" must be an object");
+	for (size_t i = 0; i < obj.keys.size(); i++) {
+		const std::string & control = obj.keys[i];
+		const std::string where = "gamepad." + control;
+		if (control == "l" || control == "r" || control == "home" || control == "tv")
+			return Fail(error, where, "this control is reserved and cannot be changed");
+		if (!IsPadControl(control))
+			return Fail(error, where, "unknown GamePad control");
+		PadOverride o;
+		o.control = control;
+		if (!ParsePadTarget(obj.items[i], where, o, error))
+			return false;
+		out.push_back(o);
+	}
+	return true;
+}
+
 }  // namespace
 
 bool IsKnownKey(const std::string & name)
@@ -653,6 +729,10 @@ bool ParseDeck(const std::string & json, Deck & out, std::string & error)
 			return Fail(error, "", "duplicate page id \"" + page.id + "\"");
 		deck.pages.push_back(page);
 	}
+
+	const JValue * gv = Field(root, "gamepad");
+	if (gv && !ParseGamepad(*gv, deck.gamepad, error))
+		return false;
 
 	if (initial.empty()) {
 		deck.initialPage = deck.pages[0].id;

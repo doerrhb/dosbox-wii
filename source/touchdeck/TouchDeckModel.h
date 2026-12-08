@@ -63,6 +63,25 @@ struct Page {
 	std::vector<Button> buttons;
 };
 
+enum PadTargetType {
+	PAD_TARGET_KEY,         // a DOS keyboard key
+	PAD_TARGET_JOY_BUTTON, // a DOS joystick button (1-based)
+	PAD_TARGET_MOUSE,      // a DOS mouse button
+	PAD_TARGET_NONE        // the control does nothing
+};
+
+// One physical GamePad control the deck changes. Controls not listed keep their
+// normal DOSBox behaviour.
+struct PadOverride {
+	std::string control;   // "a", "b", "x", "y", "zl", "zr", "plus", "minus", "thumb_l", "thumb_r", "up", "down", "left", "right"
+	PadTargetType type;
+	std::string key;       // PAD_TARGET_KEY
+	int joyButton;         // PAD_TARGET_JOY_BUTTON
+	std::string mouse;     // PAD_TARGET_MOUSE: "left", "right" or "middle"
+
+	PadOverride();
+};
+
 struct Deck {
 	std::string id;
 	std::string name;
@@ -70,6 +89,7 @@ struct Deck {
 	std::string inputMode;   // "touchdeck" or "trackpad"
 	std::string initialPage; // id of the page shown first; the first page when empty
 	std::vector<Page> pages;
+	std::vector<PadOverride> gamepad;  // optional "gamepad" section
 
 	Deck();
 };

@@ -265,6 +265,31 @@ static void TestSlideOffReleasesHoldWithoutRepress()
 	CHECK(Balance(out) == 0);
 }
 
+static std::string WithGamepad(const std::string & gp)
+{
+	return "{\"schema_version\": 1, \"id\": \"g\", \"name\": \"g\", \"pages\": [{\"id\": \"p\", \"tab\": \"P\", \"buttons\": ["
+		"{\"id\": \"a\", \"bounds\": {\"x\":0.04,\"y\":0.15,\"w\":0.28,\"h\":0.70}, \"action\": {\"type\":\"key\",\"key\":\"A\"}}]}], \"gamepad\": " + gp + "}";
+}
+
+static void TestGamepadOverrides()
+{
+	Deck d; std::string err;
+	CHECK(ParseDeck(WithGamepad("{\"zl\": {\"type\": \"key\", \"key\": \"Enter\"}, \"b\": {\"type\": \"joy_button\", \"button\": 3}, \"thumb_l\": {\"type\": \"none\"}, \"up\": {\"type\": \"mouse\", \"button\": \"middle\"}}"), d, err));
+	CHECK(d.gamepad.size() == 4);
+	CHECK(d.gamepad[0].control == "zl" && d.gamepad[0].type == PAD_TARGET_KEY && d.gamepad[0].key == "Enter");
+	CHECK(d.gamepad[1].type == PAD_TARGET_JOY_BUTTON && d.gamepad[1].joyButton == 3);
+	CHECK(d.gamepad[2].type == PAD_TARGET_NONE);
+	CHECK(d.gamepad[3].type == PAD_TARGET_MOUSE && d.gamepad[3].mouse == "middle");
+
+	ExpectError(WithGamepad("{\"l\": {\"type\": \"none\"}}"), "reserved");
+	ExpectError(WithGamepad("{\"home\": {\"type\": \"none\"}}"), "reserved");
+	ExpectError(WithGamepad("{\"nose\": {\"type\": \"none\"}}"), "unknown GamePad control");
+	ExpectError(WithGamepad("{\"a\": {\"type\": \"joy_button\", \"button\": 5}}"), "button");
+	ExpectError(WithGamepad("{\"a\": {\"type\": \"mouse\", \"button\": \"nose\"}}"), "mouse button");
+	ExpectError(WithGamepad("{\"a\": {\"type\": \"key\", \"key\": \"Bogus\"}}"), "unknown key");
+	ExpectError(WithGamepad("[]"), "gamepad");
+}
+
 int main()
 {
 	TestParseGood();
@@ -276,6 +301,7 @@ int main()
 	TestTabReleasesPendingPulse();
 	TestResetIgnoresUntilUp();
 	TestSlideOffReleasesHoldWithoutRepress();
+	TestGamepadOverrides();
 	std::printf("%s (%d failures)\n", failures ? "FAILED" : "all passed", failures);
 	return failures ? 1 : 0;
 }

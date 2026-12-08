@@ -85,6 +85,7 @@ The Games menu's **Save** keeps the `[touchdeck]` section.
   - `repeat`: sends a press every `repeat_interval_ms` (20–5000, default 120) after an initial `repeat_delay_ms` (0–5000, default 400) while held.
   - `hold`: key stays down while the finger is on the button and is released when it lifts or slides off.
 - `action`: `"type": "key"` with a `key` name and optional `modifiers` (`"Shift"`, `"Ctrl"`, `"Alt"`). Key names are the characters `A`–`Z`, `0`–`9`, and `+ - = [ ] \ ; ' , . / \``, plus `Enter`, `Esc`, `Space`, `Tab`, `Backspace`, the arrow keys, `Home`, `End`, `PageUp`, `PageDown`, `Insert`, `Delete` and `F1`–`F12`.
+- `gamepad` (optional) changes physical GamePad controls for this game only. List just the controls to change: `a`, `b`, `x`, `y`, `zl`, `zr`, `plus`, `minus`, `thumb_l`, `thumb_r`, `up`, `down`, `left`, `right`. Each takes a `type` of `key` (with `key`), `joy_button` (with `button` 1–4), `mouse` (with `button` `left`, `right` or `middle`), or `none`. Unlisted controls keep their normal behaviour. L, R, Home and TV cannot be changed. Changes live only in memory and are put back when the game ends. A control whose source already has more than one bind is left alone.
 - Unknown fields are ignored, so a deck can carry notes.
 
 Keep the files in UTF-8 JSON. A deck that fails to load is currently ignored silently, so check the JSON if the panel does not appear.

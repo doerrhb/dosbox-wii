@@ -18,6 +18,10 @@
 #include "libgui/GuiTextRenderer.h"
 #include "dosboxsupport.h"
 #include "menu/gamesave.h"
+#include "menu/controlslive.h"
+#include "menu/controlsmapper.h"
+#include "menu/controlsmodel.h"
+#include "sdlshim/SDL_input.h"
 #include "osk.h"
 #include "TouchDeckInput.h"
 #include "TouchDeckRuntime.h"
@@ -242,6 +246,99 @@ std::string ConfLayout(const std::string & text)
 	return std::string();
 }
 
+// GamePad overrides. A deck's "gamepad" section changes the live mapper binds of the
+// listed controls, in memory only (the mapper file is never written). The binds each
+// changed source had are kept, so they can be put back when the deck goes away.
+struct SavedSource {
+	int source;
+	std::string event;
+};
+std::vector<SavedSource> savedSources;
+bool padApplied = false;
+
+int ControlFor(const std::string & name)
+{
+	if (name == "a") return INPUT_BTN_A;
+	if (name == "b") return INPUT_BTN_B;
+	if (name == "x") return INPUT_BTN_X;
+	if (name == "y") return INPUT_BTN_Y;
+	if (name == "zl") return INPUT_TRIGGER_ZL;
+	if (name == "zr") return INPUT_TRIGGER_ZR;
+	if (name == "plus") return INPUT_BTN_PLUS;
+	if (name == "minus") return INPUT_BTN_MINUS;
+	if (name == "thumb_l") return (int)INPUT_THUMB_L | BIND_STICK_CLICK;
+	if (name == "thumb_r") return (int)INPUT_THUMB_R | BIND_STICK_CLICK;
+	if (name == "up") return INPUT_BTN_UP;
+	if (name == "down") return INPUT_BTN_DOWN;
+	if (name == "left") return INPUT_BTN_LEFT;
+	if (name == "right") return INPUT_BTN_RIGHT;
+	return -1;
+}
+
+bool TargetFor(const touchdeck::PadOverride & o, BindingTarget & t)
+{
+	switch (o.type)
+	{
+		case touchdeck::PAD_TARGET_KEY:
+			t = BindingTarget(TARGET::KEY, Catalog_Find(TARGET::KEY, o.key.c_str()));
+			return t.code >= 0;
+		case touchdeck::PAD_TARGET_JOY_BUTTON:
+			t = BindingTarget(TARGET::JOYSTICK, o.joyButton - 1);
+			return true;
+		case touchdeck::PAD_TARGET_MOUSE:
+			t = BindingTarget(TARGET::MOUSE, Catalog_Find(TARGET::MOUSE, (o.mouse + " button").c_str()));
+			return t.code >= 0;
+		case touchdeck::PAD_TARGET_NONE:
+			t = BindingTarget();
+			return true;
+	}
+	return false;
+}
+
+// Puts back the binds the overrides replaced
+void RestoreGamepad()
+{
+	if (!padApplied)
+		return;
+	PadMapper & mapper = Mapper_Live();
+	for (size_t i = savedSources.size(); i-- > 0; )
+		mapper.setEvent(0, savedSources[i].source, savedSources[i].event.c_str());
+	savedSources.clear();
+	padApplied = false;
+	InputHal_RefreshPadRouting();
+}
+
+// Applies the overrides. A source that has more than one bind is left alone, because
+// the mapper can only put back one bind per source.
+void ApplyGamepad(const std::vector<touchdeck::PadOverride> & overrides)
+{
+	PadMapper & mapper = Mapper_Live();
+	for (size_t i = 0; i < overrides.size(); i++)
+	{
+		const touchdeck::PadOverride & o = overrides[i];
+		const int control = ControlFor(o.control);
+		const int source = control < 0 ? -1 : Pad_SourceOfControl(control);
+		BindingTarget target;
+		std::string event;
+		if (source < 0 || !TargetFor(o, target) || !Mapper_EventFor(0, target, event))
+			continue;
+		if (!event.empty() && !mapper.eventExists(event.c_str()))
+			continue;
+
+		std::vector<std::string> before = mapper.events(0, source);
+		if (before.size() > 1)
+			continue;
+
+		SavedSource saved;
+		saved.source = source;
+		saved.event = before.empty() ? std::string() : before[0];
+		if (mapper.setEvent(0, source, event.c_str()))
+			savedSources.push_back(saved);
+	}
+	padApplied = true;
+	InputHal_RefreshPadRouting();
+}
+
 // The deck for the game DOSBox is running: the [touchdeck] layout of its conf, else the
 // sidecar name.touchdeck.json next to name.conf. Nothing else is read.
 void Load()
@@ -250,6 +347,7 @@ void Load()
 	loadedRun = RunNumber();
 	loadedConf = GetGameConf();
 
+	RestoreGamepad();
 	if (deckReady)
 	{
 		session.Reset(outputs);
@@ -297,6 +395,7 @@ void Load()
 	deckReady = true;
 	session.SetDeck(&deck, outputs);
 	Emit(outputs);
+	ApplyGamepad(deck.gamepad);
 }
 
 // Draws text centred in the box. Shrinks the font until the text fits the box
