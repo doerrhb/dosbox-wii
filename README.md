@@ -13,9 +13,9 @@ Everything else (DOSBox core, menus, controllers, drives, Wii build) is the upst
 - **Per-game decks**: a deck belongs to a game's `.conf`, so each game gets its own layout. Games without a deck behave as before.
 - **Touch and trackpad are exclusive**: a touch goes either to TouchDeck or to the existing GamePad trackpad, never both.
 - **Safe key handling**: every key or button TouchDeck presses is released when the touch ends, when the page changes, and when the game exits. No keys stay stuck.
-- **Example decks**: `tools/TouchDeckDesigner/examples/tie-fighter-propulsion.json`, a PROPULSION page with throttle, ZERO, 1/3, 2/3, FULL and MATCH TARGET. `tools/TouchDeckDesigner/examples/tie-fighter-full.json` covers the whole TIE Fighter manual in six pages: VIEW, PROPULSION, SHIELDS / WEAPONS, TARGETING, WINGMEN and GAME.
+- **Example deck**: `tools/TouchDeckDesigner/examples/tie-fighter-full.touchdeck.json` covers the whole TIE Fighter manual in six pages: VIEW, PROPULSION, SHIELDS / WEAPONS, TARGETING, WINGMEN and GAME.
 - **GamePad remapping per deck**: a deck's `gamepad` section can change physical GamePad controls for one game, for example the D-pad switching the TIE Fighter view instead of steering.
-- **TouchDeck Designer** (Windows, `tools/TouchDeckDesigner/`): a WinForms editor for decks. Click a GamePad control to set its function, and click the screen to edit pages and buttons. It reads and writes the same JSON the runtime uses. Open `tools/TouchDeckDesigner/examples/tie-fighter-full.json` in it to see a full deck.
+- **TouchDeck Designer** (Windows, `tools/TouchDeckDesigner/`): a WinForms editor for decks. Click a GamePad control to set its function, and click the screen to edit pages and buttons. It reads and writes the same JSON the runtime uses. Open `tools/TouchDeckDesigner/examples/tie-fighter-full.touchdeck.json` in it to see a full deck.
 
 ### Status
 
@@ -27,7 +27,7 @@ Everything else (DOSBox core, menus, controllers, drives, Wii build) is the upst
 | Per-game deck loading | Working with a real `TIE.conf` and sidecar deck. |
 | Joystick button output (`joy_button`) | Parsed but not yet sent to the game. |
 | TouchDeck Designer | Working on Windows. Edits pages, buttons, dividers, labels and GamePad controls. Still being tested. |
-| Full TIE Fighter deck (`tie-fighter-full.json`) | Draft. Key bindings are not yet checked against the manual's later pages. |
+| Full TIE Fighter deck (`tie-fighter-full.touchdeck.json`) | Draft. Key bindings are not yet checked against the manual's later pages. |
 
 ## Using TouchDeck
 
@@ -55,25 +55,26 @@ The Games menu's **Save** keeps the `[touchdeck]` section.
 
 ### 2. Deck file format
 
+A complete example is in `tools/TouchDeckDesigner/examples/tie-fighter-full.touchdeck.json`. The main fields are:
+
 ```json
 {
   "schema_version": 1,
-  "id": "tie-fighter-propulsion",
-  "name": "Star Wars: TIE Fighter (Propulsion)",
+  "id": "my-deck",
+  "name": "My game",
   "enabled": true,
   "input_mode": "touchdeck",
-  "initial_page": "propulsion",
+  "initial_page": "main",
   "pages": [
     {
-      "id": "propulsion",
-      "tab": "PROPULSION",
+      "id": "main",
+      "tab": "MAIN",
       "buttons": [
         {
-          "id": "throttle-up",
-          "label": "+ THROTTLE",
-          "bounds": { "x": 0.51, "y": 0.16, "w": 0.47, "h": 0.36 },
-          "action": { "type": "key", "key": "+", "activation": "repeat",
-                      "repeat_delay_ms": 400, "repeat_interval_ms": 120 }
+          "id": "fire",
+          "label": "FIRE",
+          "bounds": { "x": 0.02, "y": 0.16, "w": 0.3, "h": 0.3 },
+          "action": { "type": "key", "key": "Space", "activation": "tap" }
         }
       ]
     }
