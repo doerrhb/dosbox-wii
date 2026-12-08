@@ -1,21 +1,42 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
 
 namespace TouchDeckDesigner
 {
-    // Preview of the touch panel for the current page. The top strip holds page tabs.
+    // Preview of the touch panel for the current page. Drawing mirrors
+    // source/touchdeck/TouchDeckRuntime.cpp (DrawOverlay and DrawLabel) so the
+    // preview matches the Wii U screen. Key names are not drawn; hover shows them.
     public class ScreenPanel : Control
     {
+        // Colours and sizes from TouchDeckRuntime.cpp
+        const float FontFraction = 0.065f;   // of the screen height
+        const int MinPixels = 6;
+        const float PadX = 18, PadY = 14;
+        const float WrapFraction = 0.85f;   // labels wrap at this fraction of the inner width, as the runtime   // room kept free around wrapped text, as in the runtime
+        static readonly Color Background = Color.FromArgb(16, 16, 16);
+        static readonly Color TabIdle = Color.FromArgb(48, 48, 48);
+        static readonly Color TabActive = Color.FromArgb(90, 90, 110);
+        static readonly Color ButtonFill = Color.FromArgb(60, 64, 72);
+        static readonly Color ButtonEdge = Color.FromArgb(110, 116, 128);
+        static readonly Color Divider = Color.FromArgb(90, 96, 106);
+        static readonly Color TextColour = Color.FromArgb(240, 240, 240);
+
         public Deck Deck;
         public int PageIndex;
         public event Action<int> TabClicked;
         public event Action ContentClicked;
 
+        readonly ToolTip tip = new ToolTip();
+        int hoverButton = -1;
+
         public ScreenPanel()
         {
             DoubleBuffered = true;
             BackColor = Color.FromArgb(30, 30, 30);
+            tip.InitialDelay = 300;
+            tip.ReshowDelay = 100;
         }
 
         RectangleF PanelRect()
@@ -33,56 +54,190 @@ namespace TouchDeckDesigner
             g.Clear(BackColor);
             if (Deck == null || Deck.Pages.Count == 0) return;
             RectangleF p = PanelRect();
-            g.FillRectangle(Brushes.Black, p);
+            // The runtime works in screen pixels (854 x 480); this converts them to preview pixels
+            float s = p.Width / 854f;
+            g.FillRectangle(new SolidBrush(Background), p);
 
             float tabH = Rules.TabStrip * p.Height;
+            int tabSize = TabSize(g, p);
             int n = Deck.Pages.Count;
-            using (var font = new Font("Segoe UI", 9f, FontStyle.Bold))
-            using (var sel = new SolidBrush(Color.FromArgb(40, 110, 190)))
-            using (var idle = new SolidBrush(Color.FromArgb(60, 60, 60)))
-            using (var text = new SolidBrush(Color.White))
-            using (var btnBrush = new SolidBrush(Color.FromArgb(70, 75, 80)))
-            using (var btnPen = new Pen(Color.FromArgb(150, 160, 170)))
-            using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+            using (var text = new SolidBrush(TextColour))
+            using (var sel = new SolidBrush(TabActive))
+            using (var idle = new SolidBrush(TabIdle))
+            using (var btn = new SolidBrush(ButtonFill))
+            using (var edge = new SolidBrush(ButtonEdge))
+            using (var div = new SolidBrush(Divider))
             {
+                // Tab strip: equal slots, the current page highlighted, 2 px inset
                 for (int i = 0; i < n; i++)
                 {
-                    var tab = new RectangleF(p.X + i * p.Width / n, p.Y, p.Width / n, tabH);
-                    g.FillRectangle(i == PageIndex ? sel : idle, tab);
-                    g.DrawString(Deck.Pages[i].Tab, font, text, tab, sf);
+                    float x = p.X + i * p.Width / n;
+                    float w = p.Width / n;
+                    g.FillRectangle(i == PageIndex ? sel : idle, x + 2 * s, p.Y + 2 * s, w - 4 * s, tabH - 4 * s);
+                    DrawLabel(g, Deck.Pages[i].Tab, x, p.Y, w, tabH, tabSize, text, s);
                 }
 
                 if (PageIndex < 0 || PageIndex >= n) return;
-                foreach (PadButton b in Deck.Pages[PageIndex].Buttons)
+                Page page = Deck.Pages[PageIndex];
+                int pageSize = PageSize(g, p, page);
+
+                // Decor first, so buttons are drawn over it
+                foreach (Decor d in page.Decor)
                 {
-                    var r = new RectangleF(p.X + b.X * p.Width, p.Y + b.Y * p.Height, b.W * p.Width, b.H * p.Height);
-                    g.FillRectangle(btnBrush, r);
-                    g.DrawRectangle(btnPen, r.X, r.Y, r.Width, r.Height);
-                    string caption = string.IsNullOrEmpty(b.Label) ? b.Id : b.Label;
-                    string sub = b.IsJoy ? "JOY " + b.JoyButton : b.Key;
-                    using (var f = FitFont(g, caption, r.Width - 6, r.Height * 0.45f))
-                    {
-                        g.DrawString(caption, f, text, new RectangleF(r.X, r.Y, r.Width, r.Height * 0.6f), sf);
-                    }
-                    using (var small = new Font("Segoe UI", 7f))
-                    {
-                        g.DrawString(sub, small, text, new RectangleF(r.X, r.Y + r.Height * 0.6f, r.Width, r.Height * 0.4f), sf);
-                    }
+                    float x = p.X + d.X * p.Width, y = p.Y + d.Y * p.Height;
+                    float w = d.W * p.Width, h = d.H * p.Height;
+                    if (d.IsLabel) DrawLabel(g, d.Text, x, y, w, h, pageSize, text, s);
+                    else g.FillRectangle(div, x, y, w, h);
+                }
+
+                // Buttons: 3 px inset, no outline, key text not drawn (hover shows it)
+                for (int i = 0; i < page.Buttons.Count; i++)
+                {
+                    PadButton b = page.Buttons[i];
+                    float x = p.X + b.X * p.Width, y = p.Y + b.Y * p.Height;
+                    float w = b.W * p.Width, h = b.H * p.Height;
+                    g.FillRectangle(edge, x + 3 * s, y + 3 * s, w - 6 * s, h - 6 * s);
+                    g.FillRectangle(btn, x + 5 * s, y + 5 * s, w - 10 * s, h - 10 * s);
+                    DrawLabel(g, ButtonText(b), x, y, w, h, pageSize, text, s);
                 }
             }
         }
 
-        static Font FitFont(Graphics g, string text, float maxWidth, float maxHeight)
+        static string ButtonText(PadButton b)
         {
-            float size = Math.Max(6f, Math.Min(14f, maxHeight));
-            while (size > 6f)
+            return string.IsNullOrEmpty(b.Label) ? b.Id : b.Label;
+        }
+
+        // Tab names share one size: the smallest that fits every tab.
+        int TabSize(Graphics g, RectangleF p)
+        {
+            float s = p.Width / 854f;
+            int n = Deck.Pages.Count;
+            int px = (int)(480f * FontFraction);
+            foreach (Page page in Deck.Pages)
+                px = FitPixels(g, page.Tab, p.Width / n / s, Rules.TabStrip * p.Height / s, px, s);
+            return px;
+        }
+
+        // One page's buttons and decor labels share one size: the smallest that fits all of them.
+        int PageSize(Graphics g, RectangleF p, Page page)
+        {
+            float s = p.Width / 854f;
+            int px = (int)(480f * FontFraction);
+            foreach (Decor d in page.Decor)
+                if (d.IsLabel) px = FitPixels(g, d.Text, d.W * p.Width / s, d.H * p.Height / s, px, s);
+            foreach (PadButton b in page.Buttons)
+                px = FitPixels(g, ButtonText(b), b.W * p.Width / s, b.H * p.Height / s, px, s);
+            return px;
+        }
+
+        // Largest whole size (screen pixels), at most px, at which the text fits its box.
+        // w and h are the box in screen pixels.
+        static int FitPixels(Graphics g, string text, float w, float h, int px, float s)
+        {
+            if (string.IsNullOrEmpty(text)) return px;
+            for (;;)
             {
-                var f = new Font("Segoe UI", size, FontStyle.Bold);
-                if (g.MeasureString(text, f).Width <= maxWidth) return f;
-                f.Dispose();
-                size -= 1f;
+                if (px <= MinPixels || FitsBox(g, text, w, h, px, s)) return px;
+                px--;
             }
-            return new Font("Segoe UI", 6f, FontStyle.Bold);
+        }
+
+        // Wrapped text fits: each line within the box width minus PadX, all lines within the height minus PadY.
+        static bool FitsBox(Graphics g, string text, float w, float h, int px, float s)
+        {
+            using (Font f = new Font("Segoe UI", Math.Max(1, px) * s, FontStyle.Bold, GraphicsUnit.Pixel))
+            {
+                float maxW = (w - PadX) * s;
+                List<string> lines = WrapText(g, text, f, maxW * WrapFraction);
+                foreach (string line in lines)
+                    if (TextWidth(g, line, f) > maxW) return false;   // a single word too wide for the box
+                return lines.Count * f.GetHeight(g) <= (h - PadY) * s;
+            }
+        }
+
+        // Splits text into lines no wider than maxW preview pixels, breaking at spaces.
+        static List<string> WrapText(Graphics g, string text, Font f, float maxW)
+        {
+            var lines = new List<string>();
+            string line = "";
+            foreach (string word in text.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                string trial = line.Length == 0 ? word : line + " " + word;
+                if (line.Length == 0 || TextWidth(g, trial, f) <= maxW)
+                    line = trial;
+                else
+                {
+                    lines.Add(line);
+                    line = word;
+                }
+            }
+            if (line.Length > 0) lines.Add(line);
+            return lines;
+        }
+
+        static float TextWidth(Graphics g, string text, Font f)
+        {
+            return g.MeasureString(text, f, new SizeF(float.MaxValue, float.MaxValue), StringFormat.GenericTypographic).Width;
+        }
+
+        // Draws the label centred in its box, one wrapped line after another.
+        // px is in screen pixels; x, y, w, h are preview pixels.
+        static void DrawLabel(Graphics g, string text, float x, float y, float w, float h, int px, Brush brush, float s)
+        {
+            if (string.IsNullOrEmpty(text)) return;
+            using (Font f = new Font("Segoe UI", Math.Max(1, px) * s, FontStyle.Bold, GraphicsUnit.Pixel))
+            {
+                List<string> lines = WrapText(g, text, f, (w - PadX * s) * WrapFraction);
+                float lineH = f.GetHeight(g);
+                float top = y + h / 2 - lines.Count * lineH / 2;
+                for (int i = 0; i < lines.Count; i++)
+                {
+                    float lw = TextWidth(g, lines[i], f);
+                    g.DrawString(lines[i], f, brush, x + (w - lw) / 2, top + i * lineH, StringFormat.GenericTypographic);
+                }
+            }
+        }
+
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            base.OnMouseMove(e);
+            int hit = HitButtonAt(e.X, e.Y);
+            if (hit == hoverButton) return;
+            hoverButton = hit;
+            tip.SetToolTip(this, hit < 0 ? "" : TipFor(Deck.Pages[PageIndex].Buttons[hit]));
+        }
+
+        protected override void OnMouseLeave(EventArgs e)
+        {
+            base.OnMouseLeave(e);
+            hoverButton = -1;
+            tip.SetToolTip(this, "");
+        }
+
+        // The index of the button under the point, or -1
+        int HitButtonAt(int x, int y)
+        {
+            if (Deck == null || PageIndex < 0 || PageIndex >= Deck.Pages.Count) return -1;
+            RectangleF p = PanelRect();
+            if (!p.Contains(x, y)) return -1;
+            var page = Deck.Pages[PageIndex];
+            for (int i = 0; i < page.Buttons.Count; i++)
+            {
+                PadButton b = page.Buttons[i];
+                var r = new RectangleF(p.X + b.X * p.Width, p.Y + b.Y * p.Height, b.W * p.Width, b.H * p.Height);
+                if (r.Contains(x, y)) return i;
+            }
+            return -1;
+        }
+
+        // Names the key or joystick action a button sends
+        static string TipFor(PadButton b)
+        {
+            string name = b.IsJoy ? "Joystick button " + b.JoyButton : "Key " + b.Key;
+            if (!b.IsJoy && b.Modifiers.Count > 0) name = string.Join("+", b.Modifiers) + "+" + b.Key;
+            string how = b.Activation == "hold" ? "hold" : b.Activation == "repeat" ? "repeat" : "tap";
+            return name + " (" + how + ")";
         }
 
         protected override void OnMouseDown(MouseEventArgs e)

@@ -23,6 +23,8 @@ namespace TouchDeckDesigner
 
         public string Tab { get { return tabBox.Text.Trim(); } }
         public bool StartHere { get { return startBox.Checked; } }
+        public List<Decor> Decor { get { return decor; } }
+        readonly List<Decor> decor;
 
         public List<PadButton> Buttons
         {
@@ -32,6 +34,7 @@ namespace TouchDeckDesigner
         public PageEditorForm(Page page, bool startHere)
         {
             buttons = page.Buttons.ConvertAll(b => b.Clone());
+            decor = page.Decor.ConvertAll(d => d.Clone());
             Text = "Edit page";
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
@@ -74,6 +77,9 @@ namespace TouchDeckDesigner
             var delRow = new Button { Text = "Delete row", Location = new System.Drawing.Point(12, 396), Size = new System.Drawing.Size(200, 26) };
             delRow.Click += (s, e) => DeleteRow();
 
+            var decorBtn = new Button { Text = "Decor...", Location = new System.Drawing.Point(230, 430), Size = new System.Drawing.Size(120, 28) };
+            decorBtn.Click += (s, e) => EditDecor();
+
             var gridLabel = new Label
             {
                 Text = "Buttons in the selected row, left to right",
@@ -102,7 +108,7 @@ namespace TouchDeckDesigner
             Controls.AddRange(new Control[]
             {
                 tabLabel, tabBox, startBox, rowsLabel, rowList, countLabel, countBox, addRow,
-                heightLabel, heightBox, setHeight, delRow, gridLabel, grid, hint, ok, cancel
+                heightLabel, heightBox, setHeight, delRow, gridLabel, grid, hint, decorBtn, ok, cancel
             });
 
             RebuildRows(0);
@@ -298,6 +304,16 @@ namespace TouchDeckDesigner
             RebuildRows(sel);
         }
 
+        void EditDecor()
+        {
+            using (var dlg = new DecorEditorForm(decor))
+            {
+                if (dlg.ShowDialog(this) != DialogResult.OK) return;
+                decor.Clear();
+                decor.AddRange(dlg.Items);
+            }
+        }
+
         void OnOk()
         {
             SyncGrid();
@@ -308,7 +324,7 @@ namespace TouchDeckDesigner
                 return;
             }
             var check = new Deck { Id = "check" };
-            check.Pages.Add(new Page { Id = "check", Tab = tab, Buttons = buttons });
+            check.Pages.Add(new Page { Id = "check", Tab = tab, Buttons = buttons, Decor = decor });
             string problem = Rules.Validate(check);
             if (problem != null)
             {

@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Windows.Forms;
 
 namespace TouchDeckDesigner
@@ -12,7 +13,14 @@ namespace TouchDeckDesigner
             Application.SetHighDpiMode(HighDpiMode.SystemAware);
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            Application.Run(new MainForm(args.Length > 0 ? args[0] : null));
+            try
+            {
+                Application.Run(new MainForm(args.Length > 0 ? args[0] : null));
+            }
+            catch (Exception ex)
+            {
+                File.WriteAllText(Path.Combine(Path.GetTempPath(), "tdd_error.log"), ex.ToString());
+            }
         }
     }
 }

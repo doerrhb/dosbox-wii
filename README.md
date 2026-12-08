@@ -13,9 +13,9 @@ Everything else (DOSBox core, menus, controllers, drives, Wii build) is the upst
 - **Per-game decks**: a deck belongs to a game's `.conf`, so each game gets its own layout. Games without a deck behave as before.
 - **Touch and trackpad are exclusive**: a touch goes either to TouchDeck or to the existing GamePad trackpad, never both.
 - **Safe key handling**: every key or button TouchDeck presses is released when the touch ends, when the page changes, and when the game exits. No keys stay stuck.
-- **Example deck**: `source/touchdeck/examples/tie-fighter-propulsion.json`, a PROPULSION page with throttle, ZERO, 1/3, 2/3, FULL and MATCH TARGET.
+- **Example decks**: `source/touchdeck/examples/tie-fighter-propulsion.json`, a PROPULSION page with throttle, ZERO, 1/3, 2/3, FULL and MATCH TARGET. `source/touchdeck/examples/tie-fighter-full.json` covers the whole TIE Fighter manual in six pages: VIEW, PROPULSION, SHIELDS / WEAPONS, TARGETING, WINGMEN and GAME.
 - **GamePad remapping per deck**: a deck's `gamepad` section can change physical GamePad controls for one game, for example the D-pad switching the TIE Fighter view instead of steering.
-- **TouchDeck Designer** (Windows, `tools/TouchDeckDesigner/`): a WinForms editor for decks. Click a GamePad control to set its function, and click the screen to edit pages and buttons. It reads and writes the same JSON the runtime uses.
+- **TouchDeck Designer** (Windows, `tools/TouchDeckDesigner/`): a WinForms editor for decks. Click a GamePad control to set its function, and click the screen to edit pages and buttons. It reads and writes the same JSON the runtime uses. Open `tie-fighter-full.json` in it to see a full deck.
 
 ### Status
 
@@ -26,7 +26,8 @@ Everything else (DOSBox core, menus, controllers, drives, Wii build) is the upst
 | GamePad D-pad remap (TIE view change) | Working on real hardware. Other remapped controls (far-right buttons, ZR, lag) still being checked. |
 | Per-game deck loading | Working with a real `TIE.conf` and sidecar deck. |
 | Joystick button output (`joy_button`) | Parsed but not yet sent to the game. |
-| TouchDeck Designer | Working on Windows. Edits pages, buttons and GamePad controls. Still being tested. |
+| TouchDeck Designer | Working on Windows. Edits pages, buttons, dividers, labels and GamePad controls. Still being tested. |
+| Full TIE Fighter deck (`tie-fighter-full.json`) | Draft. Key bindings are not yet checked against the manual's later pages. |
 
 ## Using TouchDeck
 
@@ -112,6 +113,8 @@ dotnet run -- "C:\path\to\TIE.touchdeck.json"
 - The **GamePad** on the left shows each controllable control. Click one to choose its output: a key, joystick button, mouse button, nothing, or the original behaviour. HOME, TV, L and R are shown but locked, because the Wii U and the page tabs use them. L and R switch pages in the designer.
 - The **screen** on the right is a preview of the touch panel. Click a tab to switch pages. Click the screen to edit the current page.
 - The page editor sets the tab name, whether the page opens first, and its rows. **Add row** places a row of buttons with an equal width split. Each button has a label, a DOS key or joystick button, and an activation (`tap`, `hold` or `repeat`).
+- **Decor** (the **Decor...** button in the page editor) adds dividers and text labels to a page, for example to group buttons. Decor is drawn under the buttons and is reused across games.
+- Labels wrap onto a second line when they do not fit on one. Each tab bar and each page share one text size, the largest that fits all of their labels, so text stays even across a page. Buttons keep a margin and border so text does not reach their edges.
 - **File** has New, Open, Save, Save As and Exit. Saving checks the deck the same way the runtime does, writes a temporary file, reads it back, and keeps the previous file as `.bak`.
 
 The designer's starting point for a new deck is the DOSBox "Compatible" preset, so untouched controls behave as they do in DOSBox.

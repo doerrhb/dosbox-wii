@@ -23,6 +23,12 @@ PadOverride::PadOverride()
 {
 }
 
+Decor::Decor()
+	: type(DECOR_DIVIDER)
+{
+	bounds.x = bounds.y = bounds.w = bounds.h = 0;
+}
+
 /****************************************************************************
  * A small JSON reader. Enough for the profile format: objects, arrays,
  * strings (with escapes), numbers, true/false/null. Depth-limited.
@@ -490,6 +496,30 @@ static bool ParseButton(const JValue & obj, const std::string & pageWhere, size_
 	return ParseAction(obj, w, error, btn.action);
 }
 
+// Decor takes the same bounds rules as buttons. Decor may sit under buttons, so no overlap check.
+static bool ParseDecor(const JValue & obj, const std::string & pageWhere, size_t index,
+	Decor & decor, Err & error)
+{
+	char where[64];
+	std::sprintf(where, "%s decor[%lu]", pageWhere.c_str(), (unsigned long)index);
+	const std::string w(where);
+
+	std::string type;
+	if (!StringField(obj, "type", w, true, type, error))
+		return false;
+	if (type == "divider") decor.type = DECOR_DIVIDER;
+	else if (type == "label") decor.type = DECOR_LABEL;
+	else return Fail(error, w, "decor type must be \"divider\" or \"label\"");
+
+	decor.text.clear();
+	if (!StringField(obj, "text", w, decor.type == DECOR_LABEL, decor.text, error))
+		return false;
+	if (decor.text.size() > kMaxDecorText)
+		return Fail(error, w, "decor text is longer than 80 characters");
+
+	return ParseBounds(obj, w, error, decor.bounds);
+}
+
 static bool Overlaps(const Bounds & a, const Bounds & b)
 {
 	return a.x < b.x + b.w - kEdge && b.x < a.x + a.w - kEdge &&
@@ -533,6 +563,25 @@ static bool ParsePage(const JValue & obj, size_t index, Page & page, Err & error
 				return Fail(error, w, "button \"" + btn.id + "\" overlaps \"" + page.buttons[j].id + "\"");
 		}
 		page.buttons.push_back(btn);
+	}
+
+	const JValue * dv = Field(obj, "decor");
+	if (dv) {
+		if (dv->type != JValue::ARRAY)
+			return Fail(error, w, "\"decor\" must be an array");
+		if (dv->items.size() > kMaxDecor)
+			return Fail(error, w, "too many decor items (limit is 32)");
+		for (size_t i = 0; i < dv->items.size(); i++) {
+			Decor decor;
+			if (dv->items[i].type != JValue::OBJECT) {
+				char msg[64];
+				std::sprintf(msg, "decor[%lu] must be an object", (unsigned long)i);
+				return Fail(error, w, msg);
+			}
+			if (!ParseDecor(dv->items[i], w, i, decor, error))
+				return false;
+			page.decor.push_back(decor);
+		}
 	}
 	return true;
 }

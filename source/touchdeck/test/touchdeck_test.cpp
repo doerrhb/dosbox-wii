@@ -290,8 +290,30 @@ static void TestGamepadOverrides()
 	ExpectError(WithGamepad("[]"), "gamepad");
 }
 
+static void TestDecor()
+{
+	const std::string ok = "\"action\":{\"type\":\"key\",\"key\":\"A\"}";
+	const std::string btn = "{\"id\":\"b\",\"bounds\":{\"x\":0,\"y\":0.2,\"w\":0.5,\"h\":0.1}," + ok + "}";
+	const std::string head = "{\"schema_version\":1,\"id\":\"x\",\"pages\":[{\"id\":\"p\",\"tab\":\"P\",\"buttons\":[" + btn + "],\"decor\":[";
+
+	ExpectError(head + "{\"type\":\"line\",\"bounds\":{\"x\":0,\"y\":0.5,\"w\":1,\"h\":0.01}}]}]}", "decor type");
+	ExpectError(head + "{\"type\":\"label\",\"bounds\":{\"x\":0,\"y\":0.5,\"w\":1,\"h\":0.1}}]}]}", "\"text\"");
+	ExpectError(head + "{\"type\":\"divider\",\"bounds\":{\"x\":0,\"y\":0.05,\"w\":1,\"h\":0.01}}]}]}", "tab strip");
+	ExpectError(head + "{\"type\":\"divider\",\"bounds\":{\"x\":0.5,\"y\":0.5,\"w\":0.9,\"h\":0.01}}]}]}", "within the panel");
+
+	Deck d; std::string err;
+	// Decor may sit under a button: no overlap rule
+	CHECK(ParseDeck(head + "{\"type\":\"divider\",\"bounds\":{\"x\":0,\"y\":0.25,\"w\":1,\"h\":0.01}},"
+		"{\"type\":\"label\",\"text\":\"VIEW\",\"bounds\":{\"x\":0.5,\"y\":0.2,\"w\":0.5,\"h\":0.1}}]}]}", d, err));
+	CHECK(d.pages[0].decor.size() == 2);
+	CHECK(d.pages[0].decor[0].type == DECOR_DIVIDER);
+	CHECK(d.pages[0].decor[1].type == DECOR_LABEL);
+	CHECK(d.pages[0].decor[1].text == "VIEW");
+}
+
 int main()
 {
+	TestDecor();
 	TestParseGood();
 	TestValidation();
 	TestHitTest();

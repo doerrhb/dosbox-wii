@@ -1,0 +1,1319 @@
+{
+  "schema_version": 1,
+  "id": "tie-fighter-full",
+  "name": "Star Wars: TIE Fighter (Full Controls)",
+  "enabled": true,
+  "input_mode": "touchdeck",
+  "initial_page": "propulsion",
+  "pages": [
+    {
+      "id": "view",
+      "tab": "VIEW",
+      "buttons": [
+        {
+          "id": "view-0",
+          "label": "10 O'CLOCK",
+          "bounds": {
+            "x": 0.026,
+            "y": 0.156,
+            "w": 0.1613,
+            "h": 0.1955
+          },
+          "action": {
+            "type": "key",
+            "key": "KP 7",
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "view-1",
+          "label": "FORWARD",
+          "bounds": {
+            "x": 0.1993,
+            "y": 0.156,
+            "w": 0.1613,
+            "h": 0.1955
+          },
+          "action": {
+            "type": "key",
+            "key": "KP 8",
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "view-2",
+          "label": "2 O'CLOCK",
+          "bounds": {
+            "x": 0.3727,
+            "y": 0.156,
+            "w": 0.1613,
+            "h": 0.1955
+          },
+          "action": {
+            "type": "key",
+            "key": "KP 9",
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "view-3",
+          "label": "9 O'CLOCK",
+          "bounds": {
+            "x": 0.026,
+            "y": 0.3635,
+            "w": 0.1613,
+            "h": 0.1955
+          },
+          "action": {
+            "type": "key",
+            "key": "KP 4",
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "view-4",
+          "label": "STRAIGHT UP",
+          "bounds": {
+            "x": 0.1993,
+            "y": 0.3635,
+            "w": 0.1613,
+            "h": 0.1955
+          },
+          "action": {
+            "type": "key",
+            "key": "KP 5",
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "view-5",
+          "label": "3 O'CLOCK",
+          "bounds": {
+            "x": 0.3727,
+            "y": 0.3635,
+            "w": 0.1613,
+            "h": 0.1955
+          },
+          "action": {
+            "type": "key",
+            "key": "KP 6",
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "view-6",
+          "label": "7 O'CLOCK",
+          "bounds": {
+            "x": 0.026,
+            "y": 0.571,
+            "w": 0.1613,
+            "h": 0.1955
+          },
+          "action": {
+            "type": "key",
+            "key": "KP 1",
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "view-7",
+          "label": "REAR VIEW",
+          "bounds": {
+            "x": 0.1993,
+            "y": 0.571,
+            "w": 0.1613,
+            "h": 0.1955
+          },
+          "action": {
+            "type": "key",
+            "key": "KP 2",
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "view-8",
+          "label": "5 O'CLOCK",
+          "bounds": {
+            "x": 0.3727,
+            "y": 0.571,
+            "w": 0.1613,
+            "h": 0.1955
+          },
+          "action": {
+            "type": "key",
+            "key": "KP 3",
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "view-9",
+          "label": "WING LEVEL / 45 DEG",
+          "bounds": {
+            "x": 0.026,
+            "y": 0.7785,
+            "w": 0.1613,
+            "h": 0.1955
+          },
+          "action": {
+            "type": "key",
+            "key": "KP 0",
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "view-10",
+          "label": "COCKPIT / NO COCKPIT",
+          "bounds": {
+            "x": 0.1993,
+            "y": 0.7785,
+            "w": 0.1613,
+            "h": 0.1955
+          },
+          "action": {
+            "type": "key",
+            "key": ".",
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "view-11",
+          "label": "WARHEAD CAMERA",
+          "bounds": {
+            "x": 0.566,
+            "y": 0.156,
+            "w": 0.188,
+            "h": 0.154
+          },
+          "action": {
+            "type": "key",
+            "key": "F2",
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "view-12",
+          "label": "EXTERNAL / COCKPIT",
+          "bounds": {
+            "x": 0.566,
+            "y": 0.322,
+            "w": 0.188,
+            "h": 0.154
+          },
+          "action": {
+            "type": "key",
+            "key": "F3",
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "view-13",
+          "label": "RELEASE CAMERA",
+          "bounds": {
+            "x": 0.566,
+            "y": 0.488,
+            "w": 0.188,
+            "h": 0.154
+          },
+          "action": {
+            "type": "key",
+            "key": "F4",
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "view-14",
+          "label": "BACK TO COCKPIT",
+          "bounds": {
+            "x": 0.566,
+            "y": 0.654,
+            "w": 0.188,
+            "h": 0.154
+          },
+          "action": {
+            "type": "key",
+            "key": "F1",
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "view-15",
+          "label": "CAMERA ON / OFF",
+          "bounds": {
+            "x": 0.566,
+            "y": 0.82,
+            "w": 0.188,
+            "h": 0.154
+          },
+          "action": {
+            "type": "key",
+            "key": "C",
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "view-16",
+          "label": "MAP",
+          "bounds": {
+            "x": 0.796,
+            "y": 0.156,
+            "w": 0.178,
+            "h": 0.1263
+          },
+          "action": {
+            "type": "key",
+            "key": "M",
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "view-17",
+          "label": "MAP 2D / 3D",
+          "bounds": {
+            "x": 0.796,
+            "y": 0.2943,
+            "w": 0.178,
+            "h": 0.1263
+          },
+          "action": {
+            "type": "key",
+            "key": "Space",
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "view-18",
+          "label": "MAP HOSTILES",
+          "bounds": {
+            "x": 0.796,
+            "y": 0.4327,
+            "w": 0.178,
+            "h": 0.1263
+          },
+          "action": {
+            "type": "key",
+            "key": "H",
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "view-19",
+          "label": "MAP IMPERIALS",
+          "bounds": {
+            "x": 0.796,
+            "y": 0.571,
+            "w": 0.178,
+            "h": 0.1263
+          },
+          "action": {
+            "type": "key",
+            "key": "I",
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "view-20",
+          "label": "MAP NEUTRALS",
+          "bounds": {
+            "x": 0.796,
+            "y": 0.7093,
+            "w": 0.178,
+            "h": 0.1263
+          },
+          "action": {
+            "type": "key",
+            "key": "N",
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "view-21",
+          "label": "CENTRE MAP",
+          "bounds": {
+            "x": 0.796,
+            "y": 0.8477,
+            "w": 0.178,
+            "h": 0.1263
+          },
+          "action": {
+            "type": "key",
+            "key": "C",
+            "activation": "tap"
+          }
+        }
+      ]
+    },
+    {
+      "id": "propulsion",
+      "tab": "PROPULSION",
+      "buttons": [
+        {
+          "id": "throttle-down",
+          "label": "- THROTTLE",
+          "bounds": {
+            "x": 0.02,
+            "y": 0.16,
+            "w": 0.47,
+            "h": 0.36
+          },
+          "action": {
+            "type": "key",
+            "key": "-",
+            "activation": "repeat",
+            "repeat_delay_ms": 400,
+            "repeat_interval_ms": 120
+          }
+        },
+        {
+          "id": "throttle-up",
+          "label": "+ THROTTLE",
+          "bounds": {
+            "x": 0.51,
+            "y": 0.16,
+            "w": 0.47,
+            "h": 0.36
+          },
+          "action": {
+            "type": "key",
+            "key": "+",
+            "activation": "repeat",
+            "repeat_delay_ms": 400,
+            "repeat_interval_ms": 120
+          }
+        },
+        {
+          "id": "zero",
+          "label": "ZERO",
+          "bounds": {
+            "x": 0.02,
+            "y": 0.56,
+            "w": 0.225,
+            "h": 0.2
+          },
+          "action": {
+            "type": "key",
+            "key": "\\",
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "one-third",
+          "label": "1/3",
+          "bounds": {
+            "x": 0.265,
+            "y": 0.56,
+            "w": 0.225,
+            "h": 0.2
+          },
+          "action": {
+            "type": "key",
+            "key": "[",
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "two-thirds",
+          "label": "2/3",
+          "bounds": {
+            "x": 0.51,
+            "y": 0.56,
+            "w": 0.225,
+            "h": 0.2
+          },
+          "action": {
+            "type": "key",
+            "key": "]",
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "full",
+          "label": "FULL",
+          "bounds": {
+            "x": 0.755,
+            "y": 0.56,
+            "w": 0.225,
+            "h": 0.2
+          },
+          "action": {
+            "type": "key",
+            "key": "Backspace",
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "match-target",
+          "label": "MATCH TARGET",
+          "bounds": {
+            "x": 0.02,
+            "y": 0.8,
+            "w": 0.96,
+            "h": 0.16
+          },
+          "action": {
+            "type": "key",
+            "key": "Enter",
+            "activation": "tap"
+          }
+        }
+      ]
+    },
+    {
+      "id": "shields",
+      "tab": "SHIELDS / WEAPONS",
+      "buttons": [
+        {
+          "id": "shields-0",
+          "label": "LASER RECHARGE",
+          "bounds": {
+            "x": 0.026,
+            "y": 0.156,
+            "w": 0.318,
+            "h": 0.403
+          },
+          "action": {
+            "type": "key",
+            "key": "F9",
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "shields-1",
+          "label": "SHIELD RECHARGE",
+          "bounds": {
+            "x": 0.356,
+            "y": 0.156,
+            "w": 0.318,
+            "h": 0.403
+          },
+          "action": {
+            "type": "key",
+            "key": "F10",
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "shields-2",
+          "label": "SHIELDS TO LASERS",
+          "bounds": {
+            "x": 0.026,
+            "y": 0.571,
+            "w": 0.318,
+            "h": 0.403
+          },
+          "action": {
+            "type": "key",
+            "key": "F9",
+            "modifiers": [
+              "Shift"
+            ],
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "shields-3",
+          "label": "LASERS TO SHIELDS",
+          "bounds": {
+            "x": 0.356,
+            "y": 0.571,
+            "w": 0.318,
+            "h": 0.403
+          },
+          "action": {
+            "type": "key",
+            "key": "F10",
+            "modifiers": [
+              "Shift"
+            ],
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "shields-4",
+          "label": "SHIELD CONFIG",
+          "bounds": {
+            "x": 0.726,
+            "y": 0.156,
+            "w": 0.248,
+            "h": 0.2647
+          },
+          "action": {
+            "type": "key",
+            "key": "S",
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "shields-5",
+          "label": "NEXT WEAPON",
+          "bounds": {
+            "x": 0.726,
+            "y": 0.4327,
+            "w": 0.248,
+            "h": 0.2647
+          },
+          "action": {
+            "type": "key",
+            "key": "W",
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "shields-6",
+          "label": "FIRING CONFIG",
+          "bounds": {
+            "x": 0.726,
+            "y": 0.7093,
+            "w": 0.248,
+            "h": 0.2647
+          },
+          "action": {
+            "type": "key",
+            "key": "X",
+            "activation": "tap"
+          }
+        }
+      ]
+    },
+    {
+      "id": "targeting",
+      "tab": "TARGETING",
+      "buttons": [
+        {
+          "id": "targeting-0",
+          "label": "NEXT TARGET",
+          "bounds": {
+            "x": 0.026,
+            "y": 0.156,
+            "w": 0.218,
+            "h": 0.1547
+          },
+          "action": {
+            "type": "key",
+            "key": "T",
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "targeting-1",
+          "label": "PREV TARGET",
+          "bounds": {
+            "x": 0.256,
+            "y": 0.156,
+            "w": 0.218,
+            "h": 0.1547
+          },
+          "action": {
+            "type": "key",
+            "key": "Y",
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "targeting-2",
+          "label": "NEWEST CRAFT",
+          "bounds": {
+            "x": 0.026,
+            "y": 0.3227,
+            "w": 0.218,
+            "h": 0.1547
+          },
+          "action": {
+            "type": "key",
+            "key": "U",
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "targeting-3",
+          "label": "CLOSEST FIGHTER / MINE",
+          "bounds": {
+            "x": 0.256,
+            "y": 0.3227,
+            "w": 0.218,
+            "h": 0.1547
+          },
+          "action": {
+            "type": "key",
+            "key": "R",
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "targeting-4",
+          "label": "NEAREST ATTACKER",
+          "bounds": {
+            "x": 0.026,
+            "y": 0.4893,
+            "w": 0.218,
+            "h": 0.1547
+          },
+          "action": {
+            "type": "key",
+            "key": "E",
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "targeting-5",
+          "label": "ATTACKER OF TARGET",
+          "bounds": {
+            "x": 0.256,
+            "y": 0.4893,
+            "w": 0.218,
+            "h": 0.1547
+          },
+          "action": {
+            "type": "key",
+            "key": "A",
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "targeting-6",
+          "label": "COMPONENT DISPLAY",
+          "bounds": {
+            "x": 0.526,
+            "y": 0.156,
+            "w": 0.218,
+            "h": 0.238
+          },
+          "action": {
+            "type": "key",
+            "key": "I",
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "targeting-7",
+          "label": "NEXT COMPONENT",
+          "bounds": {
+            "x": 0.756,
+            "y": 0.156,
+            "w": 0.218,
+            "h": 0.238
+          },
+          "action": {
+            "type": "key",
+            "key": ".",
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "targeting-8",
+          "label": "PREV COMPONENT",
+          "bounds": {
+            "x": 0.526,
+            "y": 0.406,
+            "w": 0.218,
+            "h": 0.238
+          },
+          "action": {
+            "type": "key",
+            "key": ",",
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "targeting-9",
+          "label": "THREAT DISPLAY",
+          "bounds": {
+            "x": 0.756,
+            "y": 0.406,
+            "w": 0.218,
+            "h": 0.238
+          },
+          "action": {
+            "type": "key",
+            "key": "Z",
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "targeting-10",
+          "label": "STORE 1",
+          "bounds": {
+            "x": 0.026,
+            "y": 0.696,
+            "w": 0.1413,
+            "h": 0.133
+          },
+          "action": {
+            "type": "key",
+            "key": "F5",
+            "modifiers": [
+              "Shift"
+            ],
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "targeting-11",
+          "label": "STORE 2",
+          "bounds": {
+            "x": 0.1793,
+            "y": 0.696,
+            "w": 0.1413,
+            "h": 0.133
+          },
+          "action": {
+            "type": "key",
+            "key": "F6",
+            "modifiers": [
+              "Shift"
+            ],
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "targeting-12",
+          "label": "STORE 3",
+          "bounds": {
+            "x": 0.3327,
+            "y": 0.696,
+            "w": 0.1413,
+            "h": 0.133
+          },
+          "action": {
+            "type": "key",
+            "key": "F7",
+            "modifiers": [
+              "Shift"
+            ],
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "targeting-13",
+          "label": "PRESET 1",
+          "bounds": {
+            "x": 0.026,
+            "y": 0.841,
+            "w": 0.1413,
+            "h": 0.133
+          },
+          "action": {
+            "type": "key",
+            "key": "F5",
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "targeting-14",
+          "label": "PRESET 2",
+          "bounds": {
+            "x": 0.1793,
+            "y": 0.841,
+            "w": 0.1413,
+            "h": 0.133
+          },
+          "action": {
+            "type": "key",
+            "key": "F6",
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "targeting-15",
+          "label": "PRESET 3",
+          "bounds": {
+            "x": 0.3327,
+            "y": 0.841,
+            "w": 0.1413,
+            "h": 0.133
+          },
+          "action": {
+            "type": "key",
+            "key": "F7",
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "targeting-16",
+          "label": "CLEAR CMD",
+          "bounds": {
+            "x": 0.526,
+            "y": 0.696,
+            "w": 0.448,
+            "h": 0.133
+          },
+          "action": {
+            "type": "key",
+            "key": "O",
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "targeting-17",
+          "label": "CONFIRM",
+          "bounds": {
+            "x": 0.526,
+            "y": 0.841,
+            "w": 0.448,
+            "h": 0.133
+          },
+          "action": {
+            "type": "key",
+            "key": "Space",
+            "activation": "tap"
+          }
+        }
+      ]
+    },
+    {
+      "id": "wingmen",
+      "tab": "WINGMEN",
+      "buttons": [
+        {
+          "id": "wingmen-0",
+          "label": "COMMAND MENU",
+          "bounds": {
+            "x": 0.026,
+            "y": 0.156,
+            "w": 0.208,
+            "h": 0.2647
+          },
+          "action": {
+            "type": "key",
+            "key": "Z",
+            "modifiers": [
+              "Shift"
+            ],
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "wingmen-1",
+          "label": "ASSIGN TARGET",
+          "bounds": {
+            "x": 0.246,
+            "y": 0.156,
+            "w": 0.208,
+            "h": 0.2647
+          },
+          "action": {
+            "type": "key",
+            "key": "A",
+            "modifiers": [
+              "Shift"
+            ],
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "wingmen-2",
+          "label": "RE-SUPPLY / BOARD",
+          "bounds": {
+            "x": 0.466,
+            "y": 0.156,
+            "w": 0.208,
+            "h": 0.2647
+          },
+          "action": {
+            "type": "key",
+            "key": "B",
+            "modifiers": [
+              "Shift"
+            ],
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "wingmen-3",
+          "label": "COVER ME",
+          "bounds": {
+            "x": 0.026,
+            "y": 0.4327,
+            "w": 0.208,
+            "h": 0.2647
+          },
+          "action": {
+            "type": "key",
+            "key": "C",
+            "modifiers": [
+              "Shift"
+            ],
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "wingmen-4",
+          "label": "EVASIVE ACTION",
+          "bounds": {
+            "x": 0.246,
+            "y": 0.4327,
+            "w": 0.208,
+            "h": 0.2647
+          },
+          "action": {
+            "type": "key",
+            "key": "E",
+            "modifiers": [
+              "Shift"
+            ],
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "wingmen-5",
+          "label": "CONTINUE MISSION",
+          "bounds": {
+            "x": 0.466,
+            "y": 0.4327,
+            "w": 0.208,
+            "h": 0.2647
+          },
+          "action": {
+            "type": "key",
+            "key": "G",
+            "modifiers": [
+              "Shift"
+            ],
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "wingmen-6",
+          "label": "HEAD HOME",
+          "bounds": {
+            "x": 0.026,
+            "y": 0.7093,
+            "w": 0.208,
+            "h": 0.2647
+          },
+          "action": {
+            "type": "key",
+            "key": "H",
+            "modifiers": [
+              "Shift"
+            ],
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "wingmen-7",
+          "label": "IGNORE TARGET",
+          "bounds": {
+            "x": 0.246,
+            "y": 0.7093,
+            "w": 0.208,
+            "h": 0.2647
+          },
+          "action": {
+            "type": "key",
+            "key": "I",
+            "modifiers": [
+              "Shift"
+            ],
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "wingmen-8",
+          "label": "REPORT IN",
+          "bounds": {
+            "x": 0.466,
+            "y": 0.7093,
+            "w": 0.208,
+            "h": 0.2647
+          },
+          "action": {
+            "type": "key",
+            "key": "R",
+            "modifiers": [
+              "Shift"
+            ],
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "wingmen-9",
+          "label": "REINFORCEMENTS",
+          "bounds": {
+            "x": 0.726,
+            "y": 0.156,
+            "w": 0.248,
+            "h": 0.403
+          },
+          "action": {
+            "type": "key",
+            "key": "S",
+            "modifiers": [
+              "Shift"
+            ],
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "wingmen-10",
+          "label": "STOP AND WAIT",
+          "bounds": {
+            "x": 0.726,
+            "y": 0.571,
+            "w": 0.248,
+            "h": 0.403
+          },
+          "action": {
+            "type": "key",
+            "key": "W",
+            "modifiers": [
+              "Shift"
+            ],
+            "activation": "tap"
+          }
+        }
+      ]
+    },
+    {
+      "id": "game",
+      "tab": "GAME",
+      "buttons": [
+        {
+          "id": "game-0",
+          "label": "QUIT / ABORT",
+          "bounds": {
+            "x": 0.026,
+            "y": 0.156,
+            "w": 0.198,
+            "h": 0.1955
+          },
+          "action": {
+            "type": "key",
+            "key": "Q",
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "game-1",
+          "label": "CONFIRM",
+          "bounds": {
+            "x": 0.026,
+            "y": 0.3635,
+            "w": 0.198,
+            "h": 0.1955
+          },
+          "action": {
+            "type": "key",
+            "key": "Space",
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "game-2",
+          "label": "PAUSE",
+          "bounds": {
+            "x": 0.026,
+            "y": 0.571,
+            "w": 0.198,
+            "h": 0.1955
+          },
+          "action": {
+            "type": "key",
+            "key": "P",
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "game-3",
+          "label": "EJECT",
+          "bounds": {
+            "x": 0.026,
+            "y": 0.7785,
+            "w": 0.198,
+            "h": 0.1955
+          },
+          "action": {
+            "type": "key",
+            "key": "E",
+            "modifiers": [
+              "Alt"
+            ],
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "game-4",
+          "label": "CALIBRATE JOYSTICK",
+          "bounds": {
+            "x": 0.271,
+            "y": 0.156,
+            "w": 0.198,
+            "h": 0.1955
+          },
+          "action": {
+            "type": "key",
+            "key": "C",
+            "modifiers": [
+              "Alt"
+            ],
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "game-5",
+          "label": "FLIGHT OPTIONS / BACK",
+          "bounds": {
+            "x": 0.271,
+            "y": 0.3635,
+            "w": 0.198,
+            "h": 0.1955
+          },
+          "action": {
+            "type": "key",
+            "key": "Esc",
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "game-6",
+          "label": "MISSION GOALS",
+          "bounds": {
+            "x": 0.271,
+            "y": 0.571,
+            "w": 0.198,
+            "h": 0.1955
+          },
+          "action": {
+            "type": "key",
+            "key": "G",
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "game-7",
+          "label": "DAMAGE ASSESSMENT",
+          "bounds": {
+            "x": 0.271,
+            "y": 0.7785,
+            "w": 0.198,
+            "h": 0.1955
+          },
+          "action": {
+            "type": "key",
+            "key": "D",
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "game-8",
+          "label": "MESSAGE LOG",
+          "bounds": {
+            "x": 0.516,
+            "y": 0.156,
+            "w": 0.198,
+            "h": 0.1955
+          },
+          "action": {
+            "type": "key",
+            "key": "L",
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "game-9",
+          "label": "KEYBOARD REFERENCE",
+          "bounds": {
+            "x": 0.516,
+            "y": 0.3635,
+            "w": 0.198,
+            "h": 0.1955
+          },
+          "action": {
+            "type": "key",
+            "key": "K",
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "game-10",
+          "label": "VERSION",
+          "bounds": {
+            "x": 0.516,
+            "y": 0.571,
+            "w": 0.198,
+            "h": 0.1955
+          },
+          "action": {
+            "type": "key",
+            "key": "V",
+            "modifiers": [
+              "Alt"
+            ],
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "game-11",
+          "label": "DETAIL LEVEL",
+          "bounds": {
+            "x": 0.516,
+            "y": 0.7785,
+            "w": 0.198,
+            "h": 0.1955
+          },
+          "action": {
+            "type": "key",
+            "key": "D",
+            "modifiers": [
+              "Alt"
+            ],
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "game-12",
+          "label": "MUSIC",
+          "bounds": {
+            "x": 0.761,
+            "y": 0.156,
+            "w": 0.198,
+            "h": 0.2647
+          },
+          "action": {
+            "type": "key",
+            "key": "M",
+            "modifiers": [
+              "Alt"
+            ],
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "game-13",
+          "label": "SOUND",
+          "bounds": {
+            "x": 0.761,
+            "y": 0.4327,
+            "w": 0.198,
+            "h": 0.2647
+          },
+          "action": {
+            "type": "key",
+            "key": "S",
+            "modifiers": [
+              "Alt"
+            ],
+            "activation": "tap"
+          }
+        },
+        {
+          "id": "game-14",
+          "label": "TIME ACCEL",
+          "bounds": {
+            "x": 0.761,
+            "y": 0.7093,
+            "w": 0.198,
+            "h": 0.2647
+          },
+          "action": {
+            "type": "key",
+            "key": "T",
+            "modifiers": [
+              "Alt"
+            ],
+            "activation": "tap"
+          }
+        }
+      ]
+    }
+  ]
+}

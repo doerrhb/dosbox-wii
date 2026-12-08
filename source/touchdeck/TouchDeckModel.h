@@ -17,6 +17,8 @@ static const int kSchemaVersion = 1;
 // Pages per Deck and buttons per Page the validator accepts
 static const size_t kMaxPages = 8;
 static const size_t kMaxButtons = 64;
+static const size_t kMaxDecor = 32;
+static const size_t kMaxDecorText = 80;
 
 // The tab strip occupies the top of the GamePad panel (normalized 0..1). No
 // button may reach into it.
@@ -57,10 +59,25 @@ struct Button {
 	Action action;
 };
 
+// Passive artwork drawn under the buttons. It never takes touches.
+enum DecorType {
+	DECOR_DIVIDER,  // a filled rectangle, typically a thin line
+	DECOR_LABEL     // text centred in its bounds
+};
+
+struct Decor {
+	DecorType type;
+	std::string text;  // DECOR_LABEL
+	Bounds bounds;
+
+	Decor();
+};
+
 struct Page {
 	std::string id;
 	std::string tab;  // title shown on the tab strip
 	std::vector<Button> buttons;
+	std::vector<Decor> decor;  // optional "decor" section, drawn before the buttons
 };
 
 enum PadTargetType {

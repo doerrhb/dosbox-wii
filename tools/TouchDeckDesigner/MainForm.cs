@@ -95,7 +95,8 @@ namespace TouchDeckDesigner
 
             FormClosing += (s, e) => { if (!ConfirmDiscard()) e.Cancel = true; };
 
-            if (openPath != null) OpenDeck(openPath);
+            // Open after the window is shown, so any error dialog has a parent window
+            if (openPath != null) Shown += (s2, e2) => OpenDeck(openPath);
             else NewDeck();
         }
 
@@ -282,6 +283,7 @@ namespace TouchDeckDesigner
                 if (dlg.ShowDialog(this) != DialogResult.OK) return;
                 page.Tab = dlg.Tab;
                 page.Buttons = dlg.Buttons;
+                page.Decor = dlg.Decor;
                 if (dlg.StartHere) deck.InitialPage = page.Id;
                 else if (deck.InitialPage == page.Id) deck.InitialPage = "";
                 MarkDirty();

@@ -46,6 +46,10 @@ namespace TouchDeckDesigner
                     if (pe.TryGetProperty("buttons", out buttons) && buttons.ValueKind == JsonValueKind.Array)
                         foreach (JsonElement be in buttons.EnumerateArray())
                             page.Buttons.Add(ReadButton(be));
+                    JsonElement decor;
+                    if (pe.TryGetProperty("decor", out decor) && decor.ValueKind == JsonValueKind.Array)
+                        foreach (JsonElement de in decor.EnumerateArray())
+                            page.Decor.Add(ReadDecor(de));
                     deck.Pages.Add(page);
                 }
 
@@ -59,6 +63,17 @@ namespace TouchDeckDesigner
                 if (problem != null) throw new InvalidDataException(problem);
                 return deck;
             }
+        }
+
+        static Decor ReadDecor(JsonElement de)
+        {
+            var d = new Decor();
+            d.Type = StrOr(de, "type", "");
+            d.Text = StrOr(de, "text", "");
+            JsonElement bounds = de.GetProperty("bounds");
+            d.X = FloatOr(bounds, "x"); d.Y = FloatOr(bounds, "y");
+            d.W = FloatOr(bounds, "w"); d.H = FloatOr(bounds, "h");
+            return d;
         }
 
         static PadButton ReadButton(JsonElement be)
@@ -142,6 +157,12 @@ namespace TouchDeckDesigner
                 w.WriteStartArray("buttons");
                 foreach (PadButton b in p.Buttons) WriteButton(w, b);
                 w.WriteEndArray();
+                if (p.Decor.Count > 0)
+                {
+                    w.WriteStartArray("decor");
+                    foreach (Decor dc in p.Decor) WriteDecor(w, dc);
+                    w.WriteEndArray();
+                }
                 w.WriteEndObject();
             }
             w.WriteEndArray();
@@ -162,6 +183,20 @@ namespace TouchDeckDesigner
             }
             w.WriteEndObject();
             w.Flush();
+        }
+
+        static void WriteDecor(Utf8JsonWriter w, Decor d)
+        {
+            w.WriteStartObject();
+            w.WriteString("type", d.Type);
+            if (d.IsLabel) w.WriteString("text", d.Text);
+            w.WriteStartObject("bounds");
+            w.WriteNumber("x", Math.Round(d.X, 4));
+            w.WriteNumber("y", Math.Round(d.Y, 4));
+            w.WriteNumber("w", Math.Round(d.W, 4));
+            w.WriteNumber("h", Math.Round(d.H, 4));
+            w.WriteEndObject();
+            w.WriteEndObject();
         }
 
         static void WriteButton(Utf8JsonWriter w, PadButton b)

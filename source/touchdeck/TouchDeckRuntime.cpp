@@ -28,8 +28,16 @@
 
 namespace {
 
-// Button text size as a fraction of the GamePad height
+// Largest button text size as a fraction of the GamePad height
 const float kFontFraction = 0.065f;
+const int kMinPixels = 6;
+// Room kept free around wrapped text: total width and height
+const int kPadX = 18;
+const int kPadY = 14;
+// Labels wrap at this fraction of the inner width, so text never nearly fills a button on one line
+const float kWrapFraction = 0.85f;
+// Border drawn around each button so it reads as a button
+const PixelColor kButtonEdge = { 110, 116, 128, 255 };
 
 // Colours (RGBA)
 const PixelColor kBackground = { 16, 16, 16, 255 };
@@ -38,6 +46,7 @@ const PixelColor kTabActive = { 90, 90, 110, 255 };
 const PixelColor kButton = { 60, 64, 72, 255 };
 const PixelColor kButtonDown = { 200, 150, 40, 255 };
 const PixelColor kText = { 240, 240, 240, 255 };
+const PixelColor kDivider = { 90, 96, 106, 255 };
 
 bool loadTried = false;
 std::string loadedConf;     // the game conf the loaded deck came from
@@ -45,6 +54,9 @@ int loadedRun = -1;         // the DOSBox run it was loaded in
 bool deckReady = false;     // a deck is loaded, enabled and in touchdeck mode
 bool overlayOn = false;
 int touchedButton = -1;     // button under the touch, for the pressed highlight
+bool layoutReady = false;   // text sizes below are measured for the loaded deck
+int tabPixels = 0;          // one size for all tab names
+std::vector<int> pagePixels; // per page: one size for its buttons and decor labels
 
 touchdeck::Deck deck;
 touchdeck::Session session;
@@ -359,6 +371,7 @@ void Load()
 		deckReady = false;
 	}
 	touchedButton = -1;
+	layoutReady = false;
 	if (loadedConf.empty())
 		return;
 
@@ -402,33 +415,119 @@ void Load()
 	ApplyGamepad(deck.gamepad);
 }
 
-// Draws text centred in the box. Shrinks the font until the text fits the box
-// width and height, so long labels such as "MATCH TARGET" stay inside their button.
-void DrawLabel(const std::string & text, float x, float y, float w, float h, float basePixels, PixelColor color)
+int TextWidth(const std::string & text)
 {
-	if (text.empty())
-		return;
-
 	std::vector<wchar_t> wide(text.size() + 1);
 	size_t len = GuiTextRenderer::utf8ToWide(text.c_str(), &wide[0], wide.size());
 	GuiTextRun run = { &wide[0], len };
+	return fontSystem->getWidth(&run, 1);
+}
 
-	const int maxW = (int)w - 8;
-	const int maxH = (int)h - 6;
-	int px = (int)basePixels;
-	if (px > (int)(h * 0.7f))
-		px = (int)(h * 0.7f);
+// Splits text into lines of at most maxW pixels at the current font size.
+// Breaks at spaces; a word longer than maxW is kept whole on its own line.
+void WrapText(const std::string & text, int maxW, std::vector<std::string> & lines)
+{
+	lines.clear();
+	std::string line;
+	size_t pos = 0;
+	while (pos <= text.size())
+	{
+		size_t sp = text.find(' ', pos);
+		std::string word = text.substr(pos, sp == std::string::npos ? std::string::npos : sp - pos);
+		pos = (sp == std::string::npos) ? text.size() + 1 : sp + 1;
+		if (word.empty())
+			continue;
+		std::string trial = line.empty() ? word : line + " " + word;
+		if (line.empty() || TextWidth(trial) <= maxW)
+			line = trial;
+		else
+		{
+			lines.push_back(line);
+			line = word;
+		}
+	}
+	if (!line.empty())
+		lines.push_back(line);
+}
+
+// True when the text, wrapped to the box, fits inside the box at the current font size.
+// Every word must fit the width on its own, so a long word shrinks the text instead of overflowing.
+bool FitsBox(const std::string & text, float w, float h)
+{
+	const int maxW = (int)w - kPadX;
+	const int maxH = (int)h - kPadY;
+	std::vector<std::string> lines;
+	WrapText(text, (int)((w - kPadX) * kWrapFraction), lines);
+	const int lineH = (int)fontSystem->getLineHeight();
+	if (lines.empty())
+		return true;
+	for (size_t i = 0; i < lines.size(); i++)
+		if (TextWidth(lines[i]) > maxW)
+			return false;
+	return (int)lines.size() * lineH <= maxH;
+}
+
+// Largest whole-pixel size, at most maxPixels, at which the label fits its box.
+int FitPixels(const std::string & text, float w, float h, int maxPixels)
+{
+	int px = maxPixels;
 	for (;;)
 	{
 		fontSystem->setPixelSize((int16_t)px);
-		if (px <= 6 || (fontSystem->getWidth(&run, 1) <= maxW && (int)fontSystem->getLineHeight() <= maxH))
-			break;
+		if (px <= kMinPixels || FitsBox(text, w, h))
+			return px;
 		px--;
 	}
+}
 
-	// Justify and align on the glyph box so the text is centred on both axes.
-	fontSystem->drawText((int16_t)(x + w / 2), (int16_t)(y + h / 2), &run, 1, color,
-		GUI_TEXT_JUSTIFY_CENTER | GUI_TEXT_ALIGN_GLYPH_MIDDLE);
+// Draws the label centred in its box, wrapped onto as many lines as it needs.
+// The size is the deck-wide size so every label in a deck uses one font size.
+void DrawLabel(const std::string & text, float x, float y, float w, float h, int px, PixelColor color)
+{
+	if (text.empty())
+		return;
+	fontSystem->setPixelSize((int16_t)px);
+	std::vector<std::string> lines;
+	WrapText(text, (int)((w - kPadX) * kWrapFraction), lines);
+	const int lineH = (int)fontSystem->getLineHeight();
+	float top = y + h / 2 - lines.size() * lineH / 2.0f;
+	for (size_t i = 0; i < lines.size(); i++)
+	{
+		std::vector<wchar_t> wide(lines[i].size() + 1);
+		size_t len = GuiTextRenderer::utf8ToWide(lines[i].c_str(), &wide[0], wide.size());
+		GuiTextRun run = { &wide[0], len };
+		fontSystem->drawText((int16_t)(x + w / 2), (int16_t)(top + i * lineH + lineH / 2),
+			&run, 1, color, GUI_TEXT_JUSTIFY_CENTER | GUI_TEXT_ALIGN_GLYPH_MIDDLE);
+	}
+}
+
+// Tab names share one size: the smallest that fits every tab. Each page's
+// buttons and decor labels share one size, chosen from that page alone, so a
+// page with few buttons may use bigger text than a crowded one.
+void ComputeLayout(float W, float H)
+{
+	const float tabH = H * touchdeck::kTabStripHeight;
+	const size_t pageCount = deck.pages.size();
+	const float tabW = W / (pageCount ? pageCount : 1);
+	const int maxPixels = (int)(H * kFontFraction);
+	tabPixels = maxPixels;
+	pagePixels.assign(pageCount, maxPixels);
+	for (size_t p = 0; p < pageCount; p++)
+	{
+		const touchdeck::Page & page = deck.pages[p];
+		tabPixels = FitPixels(page.tab, tabW, tabH, tabPixels);
+		int px = maxPixels;
+		for (size_t i = 0; i < page.decor.size(); i++)
+			if (page.decor[i].type == touchdeck::DECOR_LABEL)
+				px = FitPixels(page.decor[i].text, page.decor[i].bounds.w * W, page.decor[i].bounds.h * H, px);
+		for (size_t i = 0; i < page.buttons.size(); i++)
+		{
+			const touchdeck::Button & b = page.buttons[i];
+			px = FitPixels(b.label.empty() ? b.id : b.label, b.bounds.w * W, b.bounds.h * H, px);
+		}
+		pagePixels[p] = px;
+	}
+	layoutReady = true;
 }
 
 void DrawOverlay(void *)
@@ -442,7 +541,8 @@ void DrawOverlay(void *)
 	if (!deckReady)
 		return;
 
-	const float basePixels = H * kFontFraction;
+	if (!layoutReady)
+		ComputeLayout(W, H);
 
 	const int page = session.page();
 	const size_t pageCount = deck.pages.size();
@@ -456,11 +556,25 @@ void DrawOverlay(void *)
 		float x = W * i / pageCount;
 		float w = W / pageCount;
 		ir->drawRectangle(x + 2, 2, w - 4, tabH - 4, (int)i == page ? kTabActive : kTabIdle);
-		DrawLabel(deck.pages[i].tab, x, 0, w, tabH, basePixels, kText);
+		DrawLabel(deck.pages[i].tab, x, 0, w, tabH, tabPixels, kText);
+	}
+
+	// Decor first, so buttons are drawn over it
+	const touchdeck::Page & current = deck.pages[page];
+	for (size_t i = 0; i < current.decor.size(); i++)
+	{
+		const touchdeck::Decor & d = current.decor[i];
+		float x = d.bounds.x * W;
+		float y = d.bounds.y * H;
+		float w = d.bounds.w * W;
+		float h = d.bounds.h * H;
+		if (d.type == touchdeck::DECOR_DIVIDER)
+			ir->drawRectangle(x, y, w, h, kDivider);
+		else
+			DrawLabel(d.text, x, y, w, h, pagePixels[page], kText);
 	}
 
 	// Buttons on the current page
-	const touchdeck::Page & current = deck.pages[page];
 	for (size_t i = 0; i < current.buttons.size(); i++)
 	{
 		const touchdeck::Button & b = current.buttons[i];
@@ -469,8 +583,9 @@ void DrawOverlay(void *)
 		float w = b.bounds.w * W;
 		float h = b.bounds.h * H;
 		PixelColor color = ((int)i == touchedButton) ? kButtonDown : kButton;
-		ir->drawRectangle(x + 3, y + 3, w - 6, h - 6, color);
-		DrawLabel(b.label.empty() ? b.id : b.label, x, y, w, h, basePixels, kText);
+		ir->drawRectangle(x + 3, y + 3, w - 6, h - 6, kButtonEdge);
+		ir->drawRectangle(x + 5, y + 5, w - 10, h - 10, color);
+		DrawLabel(b.label.empty() ? b.id : b.label, x, y, w, h, pagePixels[page], kText);
 	}
 }
 

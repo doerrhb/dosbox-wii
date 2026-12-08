@@ -26,11 +26,27 @@ namespace TouchDeckDesigner
         }
     }
 
+    // Passive artwork under the buttons. Type: divider | label
+    public class Decor
+    {
+        public string Type = "divider";
+        public string Text = "";
+        public float X, Y, W, H;
+
+        public bool IsLabel { get { return Type == "label"; } }
+
+        public Decor Clone()
+        {
+            return (Decor)MemberwiseClone();
+        }
+    }
+
     public class Page
     {
         public string Id = "";
         public string Tab = "";
         public List<PadButton> Buttons = new List<PadButton>();
+        public List<Decor> Decor = new List<Decor>();
     }
 
     // One overridden GamePad control. Type: key | mouse | joy_button | none
@@ -65,6 +81,8 @@ namespace TouchDeckDesigner
         public const int SchemaVersion = 1;
         public const int MaxPages = 8;
         public const int MaxButtons = 64;
+        public const int MaxDecor = 32;
+        public const int MaxDecorText = 80;
         public const float TabStrip = 0.12f;
         const float Edge = 1e-4f;
 
@@ -125,6 +143,17 @@ namespace TouchDeckDesigner
                 if (!pageIds.Add(p.Id)) return "Duplicate page id \"" + p.Id + "\".";
                 if (string.IsNullOrWhiteSpace(p.Tab)) return "Page \"" + p.Id + "\" needs a tab name.";
                 if (p.Buttons.Count > MaxButtons) return "Page \"" + p.Tab + "\" has more than 64 buttons.";
+                if (p.Decor.Count > MaxDecor) return "Page \"" + p.Tab + "\" has more than 32 decor items.";
+                foreach (Decor dc in p.Decor)
+                {
+                    string dwhere = "Page \"" + p.Tab + "\", decor: ";
+                    if (dc.Type != "divider" && dc.Type != "label") return dwhere + "type must be divider or label.";
+                    if (dc.Text != null && dc.Text.Length > MaxDecorText) return dwhere + "text is longer than 80 characters.";
+                    if (dc.IsLabel && string.IsNullOrEmpty(dc.Text)) return dwhere + "a label needs text.";
+                    if (dc.W <= 0 || dc.H <= 0) return dwhere + "width and height must be above 0.";
+                    if (dc.X < -Edge || dc.Y < TabStrip - Edge) return dwhere + "must start at x >= 0 and below the tab strip.";
+                    if (dc.X + dc.W > 1 + Edge || dc.Y + dc.H > 1 + Edge) return dwhere + "must stay within the panel.";
+                }
 
                 var btnIds = new HashSet<string>();
                 for (int i = 0; i < p.Buttons.Count; i++)
